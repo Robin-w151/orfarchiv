@@ -21,8 +21,8 @@ The VPS, DNS and Vercel can only be reached by the maintainer. This story deploy
 #### Prerequisites
 
 - [x] Story 03 is merged, and release `v1.0.0` was published by CI (image job pushed `ghcr.io/robin-w151/orfarchiv-relay:1.0.0` and `:latest`). Check it shows up in the repo's `Packages` sidebar.
-- [ ] The ghcr package is public: `https://github.com/users/Robin-w151/packages/container/orfarchiv-relay/settings` → `Change visibility` → Public. Otherwise the VPS needs `docker login ghcr.io`, the same as for the scraper image.
-- [ ] SSH + sudo on `<vps>`. Access to the DNS provider for `orfarchiv.news` and to the Vercel project.
+- [x] The ghcr package is public: `https://github.com/users/Robin-w151/packages/container/orfarchiv-relay/settings` → `Change visibility` → Public. Otherwise the VPS needs `docker login ghcr.io`, the same as for the scraper image.
+- [x] SSH + sudo on `<vps>`. Access to the DNS provider for `orfarchiv.news` and to the Vercel project.
 - [x] Hostname: `relay.orfarchiv.news` (decided).
 
 #### Steps
@@ -166,11 +166,11 @@ Note: run `npx` directly, not through `timeout`/`env`, so the safe-chain wrapper
 
 ## Acceptance criteria
 
-- [ ] Given the deployment, when calling `https://relay.orfarchiv.news/health`, then it returns 200 with `status: ok`.
-- [ ] Given a WebSocket from origin `https://orfarchiv.news`, when it sends a valid `join`, then it gets a `peers` message.
-- [ ] Given another origin, then the upgrade is refused.
-- [ ] Given the VPS, when running `ss -tlnp`, then the relay container listens only on `127.0.0.1`.
-- [ ] `PUBLIC_SYNC_RELAY_URL` is set on Vercel for all environments.
+- [x] Given the deployment, when calling `https://relay.orfarchiv.news/health`, then it returns 200 with `status: ok`.
+- [x] Given a WebSocket from origin `https://orfarchiv.news`, when it sends a valid `join`, then it gets a `peers` message.
+- [x] Given another origin, then the upgrade is refused.
+- [x] Given the VPS, when running `ss -tlnp`, then the relay container listens only on `127.0.0.1`.
+- [x] `PUBLIC_SYNC_RELAY_URL` is set on Vercel for all environments.
 
 ## Technical notes
 
