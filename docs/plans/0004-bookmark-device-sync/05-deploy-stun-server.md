@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Human
-**Status:** In progress
+**Status:** Done
 **Depends on:** 04
 **Size:** S — one container, one firewall rule and one Vercel env var; the hostname and DNS already exist from story 04
 
@@ -47,7 +47,7 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 
    ```yaml
    orfarchiv-stun:
-     image: coturn/coturn:<COTURN_TAG>@<COTURN_DIGEST>
+     image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
      restart: unless-stopped
      network_mode: host
      read_only: true
@@ -115,7 +115,7 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 From a machine that is **not** the VPS:
 
 ```sh
-docker run --rm --entrypoint turnutils_stunclient coturn/coturn:<COTURN_TAG> relay.orfarchiv.news
+docker run --rm --entrypoint turnutils_stunclient coturn/coturn:4.19.2 relay.orfarchiv.news
 ```
 
 **Expected:** output contains `UDP reflexive addr: <YOUR_PUBLIC_IP>:<PORT>`, and the IP matches `curl -4 -s ifconfig.me` on that machine.
@@ -160,6 +160,8 @@ ssh <vps> 'cd <compose-dir> && docker compose logs orfarchiv-stun'
 - [x] `PUBLIC_SYNC_STUN_URL` is set on Vercel for all environments.
 
 ## Technical notes
+
+- As deployed: `coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f`, STUN URL `stun:relay.orfarchiv.news:3478` (`PUBLIC_SYNC_STUN_URL` on Vercel). Flags dropped for this version: `--no-dtls`, `--no-cli`, `--no-software-attribute`; `--simple-log` added.
 
 - Consumed by story 08 (`iceServers`). The browser connects to STUN over UDP, which CSP doesn't restrict.
 - coturn docs: https://github.com/coturn/coturn/blob/master/README.turnserver
