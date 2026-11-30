@@ -23,8 +23,8 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 #### Prerequisites
 
 - [x] Story 04 is done: `relay.orfarchiv.news` resolves to the VPS.
-- [ ] SSH + sudo on `<vps>`, access to the Vercel project.
-- [ ] Pick the coturn image version, the same way the MongoDB image was pinned in epic 0001:
+- [x] SSH + sudo on `<vps>`, access to the Vercel project.
+- [x] Pick the coturn image version, the same way the MongoDB image was pinned in epic 0001:
   1. Open https://hub.docker.com/r/coturn/coturn/tags and choose the newest plain version tag (e.g. `4.7.0`; not `latest`, not `-alpine`/`-debian` variants unless you prefer them) that was pushed at least 48 h ago. That is `<COTURN_TAG>`.
   2. Read its digest, the fingerprint of the exact image content:
      ```sh
@@ -81,7 +81,6 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 3. **Firewall**
 
    coturn uses host networking, so incoming packets go through the host's `INPUT` chain, not Docker's `DOCKER-USER` chain. The firewall is kept in `/etc/iptables/rules.v4` and `/etc/iptables/rules.v6`, edited by hand. Add the rule there and load the files. Don't use `iptables-save > rules.v4`: with Docker running, that would also write Docker's own chains into the file.
-
    1. Back up both files:
       ```sh
       sudo cp /etc/iptables/rules.v4 /etc/iptables/rules.v4.bak
