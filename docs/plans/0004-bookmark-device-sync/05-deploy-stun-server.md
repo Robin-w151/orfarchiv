@@ -56,9 +56,6 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
        - --stun-only
        - --listening-port=3478
        - --no-tls
-       - --no-dtls
-       - --no-cli
-       - --no-software-attribute
        - --no-multicast-peers
        - --fingerprint
        - --no-stdout-log
@@ -68,6 +65,7 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
    - `network_mode: host`: coturn must see each client's real source address. With Docker port mapping, IPv6 and some UDP paths go through docker-proxy, which hides that address and returns wrong results.
    - Logging off: the STUN server would otherwise log client IP addresses.
    - Check each flag against `docker run --rm coturn/coturn:<COTURN_TAG> --help` for the chosen version. If a flag doesn't exist (renamed between versions), drop it and note this in the story.
+   - Dropped for coturn 4.19.x: `--no-dtls` (removed; DTLS listeners are opt-in via `--dtls`), `--no-cli` (deprecated no-op that logs an error; the CLI is opt-in via `--cli`) and `--no-software-attribute` (deprecated; the software attribute is off unless `--software-attribute` is set). The defaults already give the intended behaviour.
 
    ```sh
    cd <compose-dir>
