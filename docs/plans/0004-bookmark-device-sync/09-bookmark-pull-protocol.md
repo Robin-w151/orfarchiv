@@ -63,6 +63,7 @@ The merge decision is a pure function, `planBookmarkMerge(local: Story[], remote
 
 - `bookmarkSync.spec.ts`: an `it.each` table over `planBookmarkMerge` cases (the acceptance criteria above).
 - A merge integration test against Dexie with `fake-indexeddb` (new dev dependency in `ui`, approved; pin the exact version, at least 48 h old).
+- Large pulls over the relay (found in story 07): the relay transport sends at most 40 frames/s (`SYNC_RELAY_SEND_RATE_PER_SECOND`), so a message near the 5 MiB reassembly cap takes about 8 s, and the relay terminates receivers whose pending output exceeds 1 MiB (`DEFAULT_MAX_BUFFERED_BYTES` in `relay/src/server.ts`). Test a pull with a realistic large bookmark count (e.g. 3000 stories) through the local relay and check that it completes, how long it takes, and that the receiver isn't terminated. If it fails, report it instead of raising limits on your own.
 - Manual: two tabs against a local relay (`PORT=3004`, see the epic assumptions). Seed bookmarks in tab B, call `pullBookmarks` from tab A's devtools console, and check A's bookmarks page. No e2e test in this story; story 10 covers the pull end to end through the button.
 
 ## Out of scope

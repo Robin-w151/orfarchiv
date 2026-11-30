@@ -22,6 +22,7 @@ Users can copy bookmarks between their devices with no account. Every installati
 
 - Automatic or background sync, and presence outside the Synchronisierung section. Sync only happens when the user presses the button.
 - Syncing deletions (no tombstones). **Known limitation:** a bookmark deleted locally comes back when it is pulled from a device that still has it. Accepted for v1.
+- Instant removal of devices that lose their network. **Known limitation:** a device that goes offline without closing its socket (network drop, sleep) can't send `bye`, so other devices keep listing it until the relay's ping timeout closes its socket (30–60 s). A pull from it in that window gets no response. Accepted for v1 (found in story 07).
 - Setting a bookmark back to "not viewed" through sync. Viewed status only ever goes from not viewed to viewed.
 - Syncing settings, AI keys, sources or anything other than bookmarks.
 - Removing a single device from a group. The only way out is a new secret (see Risks).
