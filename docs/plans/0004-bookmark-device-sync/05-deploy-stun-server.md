@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Human
-**Status:** Todo
+**Status:** In progress
 **Depends on:** 04
 **Size:** S — one container, one firewall rule and one Vercel env var; the hostname and DNS already exist from story 04
 
@@ -22,7 +22,7 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 
 #### Prerequisites
 
-- [ ] Story 04 is done: `relay.orfarchiv.news` resolves to the VPS.
+- [x] Story 04 is done: `relay.orfarchiv.news` resolves to the VPS.
 - [ ] SSH + sudo on `<vps>`, access to the Vercel project.
 - [ ] Pick the coturn image version, the same way the MongoDB image was pinned in epic 0001:
   1. Open https://hub.docker.com/r/coturn/coturn/tags and choose the newest plain version tag (e.g. `4.7.0`; not `latest`, not `-alpine`/`-debian` variants unless you prefer them) that was pushed at least 48 h ago. That is `<COTURN_TAG>`.
