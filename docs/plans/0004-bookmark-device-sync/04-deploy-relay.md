@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Human
-**Status:** In progress
+**Status:** Done
 **Depends on:** 03
 **Size:** M — DNS, certificate, compose entry, nginx vhost and a Vercel env var; touches live systems that already serve other traffic
 
