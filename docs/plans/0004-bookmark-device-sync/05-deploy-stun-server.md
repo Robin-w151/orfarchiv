@@ -154,10 +154,10 @@ ssh <vps> 'cd <compose-dir> && docker compose logs orfarchiv-stun'
 
 ## Acceptance criteria
 
-- [ ] Given a client outside the VPS, when it sends a STUN binding request to `relay.orfarchiv.news:3478/udp`, then it receives its public reflexive address.
-- [ ] Given the coturn container, then it only provides STUN: a TURN allocation request is refused (Trickle ICE with a `turn:` URL gathers no `relay` candidates).
-- [ ] Given the container logs, then they contain no client IP addresses.
-- [ ] `PUBLIC_SYNC_STUN_URL` is set on Vercel for all environments.
+- [x] Given a client outside the VPS, when it sends a STUN binding request to `relay.orfarchiv.news:3478/udp`, then it receives its public reflexive address.
+- [x] Given the coturn container, then it only provides STUN: a TURN allocation request is refused (Trickle ICE with a `turn:` URL gathers no `relay` candidates).
+- [x] Given the container logs, then they contain no client IP addresses.
+- [x] `PUBLIC_SYNC_STUN_URL` is set on Vercel for all environments.
 
 ## Technical notes
 
