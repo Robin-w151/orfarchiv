@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Claude
-**Status:** In progress
+**Status:** Done
 **Depends on:** 01, 02
 **Size:** M — a new small service plus repo scaffolding (lint, tests, Dockerfile, CI); the logic is simple, the main work is the setup
 
@@ -26,10 +26,6 @@ Behaviour:
 - Config through env: `PORT` (default 8080), `RELAY_MAX_CONNECTIONS`, `RELAY_ALLOWED_ORIGINS` (comma-separated). Upgrades with an `Origin` header not on the list are refused with 403. An entry may contain `*` in the host part, matching one or more of `[a-z0-9-]` (never `.`), so Vercel previews can be allowed without allowing every `*.vercel.app` site. Default: `https://orfarchiv.news,https://develop.orfarchiv.news,https://orfarchiv-*-robins-projects-bb10f956.vercel.app`.
 - Nothing is persisted. A restart drops all rooms, and clients reconnect (story 07).
 
-## Remaining
-
-`npm run lint`, `npm run test`, `docker build .` and the `docker run` / `curl /health` smoke test pass (also: 404 on other paths, 403 for a disallowed `Origin`, non-root user, HEALTHCHECK `healthy`, clean shutdown). Open: verify that CI publishes `ghcr.io/robin-w151/orfarchiv-relay:<version>` and `:latest` once `relay` is merged to `main`, then tick the last criterion and mark this story Done.
-
 ## Acceptance criteria
 
 - [x] Given two clients joined to room R and one to room S, when a client in R sends to the peer in S, then it gets `UnknownPeer` and the S client receives nothing.
@@ -41,7 +37,7 @@ Behaviour:
 - [x] Given a disallowed `Origin`, then the upgrade is refused.
 - [x] Given the default allow-list, then `https://orfarchiv-git-feat-x-robins-projects-bb10f956.vercel.app` is accepted, and `https://evil.vercel.app` and `https://orfarchiv-a.b-robins-projects-bb10f956.vercel.app` are refused (`it.each` table).
 - [x] Test logs and code contain no logging of room or peer IDs.
-- [ ] `npm run lint`, `npm run test` and `docker build .` succeed. CI publishes `ghcr.io/robin-w151/orfarchiv-relay:<version>` and `:latest` on push to `main`.
+- [x] `npm run lint`, `npm run test` and `docker build .` succeed. CI publishes `ghcr.io/robin-w151/orfarchiv-relay:<version>` and `:latest` on push to `main`.
 
 ## Technical notes
 
