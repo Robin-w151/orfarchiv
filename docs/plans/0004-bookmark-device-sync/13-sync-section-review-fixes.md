@@ -21,7 +21,7 @@ Remarks:
 - The same button grid is used in "Schlüssel verwalten" and in the setup view.
 - Only one button per group is a primary button. The others use the plain secondary style.
 - "Neuen Schlüssel erstellen" in "Schlüssel verwalten" is a primary button.
-- The Synchronisierung section is shown below "Quellen".
+- The Synchronisierung section is shown below "Darstellung", in the left column. Info moves to the right column below "Quellen".
 - A green dot is shown next to "Verbunden".
 
 Issues:
@@ -34,7 +34,7 @@ Issues:
 - [x] Given online devices, when opening Synchronisierung, then the devices are listed inside the "Online-Geräte" item.
 - [x] Given "Gerät hinzufügen", "Schlüssel verwalten" and the setup view, then their buttons are laid out in a grid with equal widths, and each group has exactly one primary button.
 - [x] Given "Schlüssel verwalten", then "Neuen Schlüssel erstellen" is the primary button.
-- [x] Given the settings page, then Synchronisierung comes after Quellen.
+- [x] Given the settings page, then Synchronisierung comes right after Darstellung.
 - [x] Given a connected relay, then a green dot is shown next to "Verbunden".
 - [x] Given a mobile viewport, when opening a sync dialog, then it uses the full available width.
 - [x] Given a modal opened while another one closes, when both are closed, then the page can be scrolled again.
@@ -43,7 +43,7 @@ Issues:
 
 - The scroll lock is counted (`ui/src/lib/utils/scrollLock.ts`), so overlapping modals only release it when the last one closes. `Modal.svelte` uses it instead of toggling `overflow` directly.
 - Shared width and grid classes live in `ui/src/lib/components/settings/sync/syncStyles.ts`. The buttons keep the shared `primary` and `secondary` styles from `button.styles.ts`, with no sync-only variants.
-- Commits in `ui`: `e02be78` (layout, scroll lock), `3107042` (button grid, primary actions), `984cb46` (plain secondary buttons).
+- Commits in `ui`: `e02be78` (layout, scroll lock), `3107042` (button grid, primary actions), `984cb46` (plain secondary buttons), `fa9e5c8` (settings layout), `ed834fd` (section order test).
 
 ## Testing
 
