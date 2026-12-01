@@ -104,22 +104,23 @@ coturn in `--stun-only` mode on the VPS (`network_mode: host`, UDP 3478, logging
 
 ## Stories
 
-| #   | Story                                                       | Owner  | Size | Depends on     | Status |
-| --- | ----------------------------------------------------------- | ------ | ---- | -------------- | ------ |
-| 01  | [Create relay repository](01-create-relay-repo.md)          | Human  | S    | –              | Done   |
-| 02  | [Shared relay protocol](02-shared-relay-protocol.md)        | Claude | S    | –              | Done   |
-| 03  | [Relay service](03-relay-service.md)                        | Claude | M    | 01, 02         | Done   |
-| 04  | [Deploy relay on VPS](04-deploy-relay.md)                   | Human  | M    | 03             | Done   |
-| 05  | [Deploy STUN server](05-deploy-stun-server.md)              | Human  | S    | 04             | Done   |
-| 06  | [Sync identity and crypto](06-sync-identity-crypto.md)      | Claude | S    | –              | Done   |
-| 07  | [Relay client and presence](07-relay-client-presence.md)    | Claude | M    | 02, 03, 06     | Done   |
-| 08  | [WebRTC transport with fallback](08-webrtc-transport.md)    | Claude | L    | 07             | Done   |
-| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)      | Claude | M    | 07             | Done   |
-| 10  | [Sync settings UI and link pairing](10-sync-settings-ui.md) | Claude | M    | 04, 09         | Done   |
-| 11  | [QR code pairing](11-qr-code-pairing.md)                    | Claude | M    | 10             | Done   |
-| 12  | [Device QA and release](12-device-qa-release.md)            | Human  | M    | 04, 05, 08, 11 | Todo   |
+| #   | Story                                                        | Owner  | Size | Depends on     | Status      |
+| --- | ------------------------------------------------------------ | ------ | ---- | -------------- | ----------- |
+| 01  | [Create relay repository](01-create-relay-repo.md)           | Human  | S    | –              | Done        |
+| 02  | [Shared relay protocol](02-shared-relay-protocol.md)         | Claude | S    | –              | Done        |
+| 03  | [Relay service](03-relay-service.md)                         | Claude | M    | 01, 02         | Done        |
+| 04  | [Deploy relay on VPS](04-deploy-relay.md)                    | Human  | M    | 03             | Done        |
+| 05  | [Deploy STUN server](05-deploy-stun-server.md)               | Human  | S    | 04             | Done        |
+| 06  | [Sync identity and crypto](06-sync-identity-crypto.md)       | Claude | S    | –              | Done        |
+| 07  | [Relay client and presence](07-relay-client-presence.md)     | Claude | M    | 02, 03, 06     | Done        |
+| 08  | [WebRTC transport with fallback](08-webrtc-transport.md)     | Claude | L    | 07             | Done        |
+| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)       | Claude | M    | 07             | Done        |
+| 10  | [Sync settings UI and link pairing](10-sync-settings-ui.md)  | Claude | M    | 04, 09         | Done        |
+| 11  | [QR code pairing](11-qr-code-pairing.md)                     | Claude | M    | 10             | Done        |
+| 12  | [Device QA and release](12-device-qa-release.md)             | Human  | M    | 04, 05, 08, 11 | In progress |
+| 13  | [Sync section review fixes](13-sync-section-review-fixes.md) | Claude | S    | 11             | Done        |
 
-**Size overview:** 4×S, 7×M, 1×L. Claude: 2×S, 5×M, 1×L (8 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
+**Size overview:** 5×S, 7×M, 1×L. Claude: 3×S, 5×M, 1×L (9 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
 
 ## Story order
 
@@ -141,9 +142,10 @@ flowchart TD
   S05 --> S12
   S08 --> S12
   S11 --> S12
+  S11 --> S13["13 Sync section review fixes - S"]
   classDef claude fill:#e8f0fe,stroke:#4a6fd1
   classDef human fill:#fff4e5,stroke:#d18a00
-  class S02,S03,S06,S07,S08,S09,S10,S11 claude
+  class S02,S03,S06,S07,S08,S09,S10,S11,S13 claude
   class S01,S04,S05,S12 human
   click S01 "./01-create-relay-repo.md"
   click S02 "./02-shared-relay-protocol.md"
@@ -157,6 +159,7 @@ flowchart TD
   click S10 "./10-sync-settings-ui.md"
   click S11 "./11-qr-code-pairing.md"
   click S12 "./12-device-qa-release.md"
+  click S13 "./13-sync-section-review-fixes.md"
 ```
 
 Stories 01, 02 and 06 can start right away and in parallel. Stories 08 and 09 can run in parallel after 07. The relay deployment (04) must be done before 10, so its e2e tests run against a live relay. The STUN deployment (05) can happen at any point before 12.
