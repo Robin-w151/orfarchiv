@@ -114,7 +114,7 @@ coturn in `--stun-only` mode on the VPS (`network_mode: host`, UDP 3478, logging
 | 06  | [Sync identity and crypto](06-sync-identity-crypto.md)      | Claude | S    | –              | Done   |
 | 07  | [Relay client and presence](07-relay-client-presence.md)    | Claude | M    | 02, 03, 06     | Done   |
 | 08  | [WebRTC transport with fallback](08-webrtc-transport.md)    | Claude | L    | 07             | Done   |
-| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)      | Claude | M    | 07             | Todo   |
+| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)      | Claude | M    | 07             | Done   |
 | 10  | [Sync settings UI and link pairing](10-sync-settings-ui.md) | Claude | M    | 04, 09         | Todo   |
 | 11  | [QR code pairing](11-qr-code-pairing.md)                    | Claude | M    | 10             | Todo   |
 | 12  | [Device QA and release](12-device-qa-release.md)            | Human  | M    | 04, 05, 08, 11 | Todo   |

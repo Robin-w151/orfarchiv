@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Claude
-**Status:** Todo
+**Status:** Done
 **Depends on:** 07
 **Size:** M — request/response over the message layer, a pure merge function, Dexie writes in one transaction and notifications; clear rules, moderate test surface
 
@@ -39,17 +39,17 @@ The merge decision is a pure function, `planBookmarkMerge(local: Story[], remote
 
 ## Acceptance criteria
 
-- [ ] Given local `{A}` and remote `{A, B, C}`, when pulling, then local becomes `{A, B, C}`, and the result is `added: 2, markedViewed: 0`.
-- [ ] Given local A not viewed and remote A viewed, then local A becomes viewed (`markedViewed: 1`).
-- [ ] Given local A viewed and remote A not viewed, then local A stays viewed.
-- [ ] Given local A with title "X" and remote A with title "Y", then the local title stays "X".
-- [ ] Given remote bookmarks that the user deleted locally earlier, then they are added again (documented limitation, so a test pins this behaviour).
-- [ ] Given a remote list containing one malformed item, then the valid items are merged and `skippedInvalid: 1`.
-- [ ] Given identical lists, then the result is all zeros and nothing is written.
-- [ ] Given 2,000 remote bookmarks, then the pull finishes and the merge runs as a single Dexie transaction. A test with a failing write leaves the local table unchanged.
-- [ ] Given the source device receives a request, then it shows the "hat deine Lesezeichen abgerufen" notification with the requester's device name.
-- [ ] Given the source leaves mid-transfer, then the requester gets `PeerLeft` and the local table is unchanged.
-- [ ] Given a `sync-response` with an unknown or already-completed `requestId`, then it is ignored and nothing is merged.
+- [x] Given local `{A}` and remote `{A, B, C}`, when pulling, then local becomes `{A, B, C}`, and the result is `added: 2, markedViewed: 0`.
+- [x] Given local A not viewed and remote A viewed, then local A becomes viewed (`markedViewed: 1`).
+- [x] Given local A viewed and remote A not viewed, then local A stays viewed.
+- [x] Given local A with title "X" and remote A with title "Y", then the local title stays "X".
+- [x] Given remote bookmarks that the user deleted locally earlier, then they are added again (documented limitation, so a test pins this behaviour).
+- [x] Given a remote list containing one malformed item, then the valid items are merged and `skippedInvalid: 1`.
+- [x] Given identical lists, then the result is all zeros and nothing is written.
+- [x] Given 2,000 remote bookmarks, then the pull finishes and the merge runs as a single Dexie transaction. A test with a failing write leaves the local table unchanged.
+- [x] Given the source device receives a request, then it shows the "hat deine Lesezeichen abgerufen" notification with the requester's device name.
+- [x] Given the source leaves mid-transfer, then the requester gets `PeerLeft` and the local table is unchanged.
+- [x] Given a `sync-response` with an unknown or already-completed `requestId`, then it is ignored and nothing is merged.
 
 ## Technical notes
 
@@ -58,6 +58,10 @@ The merge decision is a pure function, `planBookmarkMerge(local: Story[], remote
 - Dexie: `db.transaction('rw', db.stories, async () => { await db.stories.bulkAdd(toAdd); await db.stories.where('id').anyOf(ids).modify({ isViewed: 1 }); })`.
 - Payload size: about 300 B/story, so 2,000 stories ≈ 600 KB, which comes to about 40 chunks.
 - Notification text in German. Keep the copy short, matching existing notifications.
+- As built: `bookmarkSync.ts` holds `planBookmarkMerge`, `mergeBookmarks(db, stories)` (the Dexie transaction; it reads the local table inside the same `rw` transaction and skips both writes when the plan is empty), `decodeStories` and `createBookmarkSync({ client, readStories, mergeStories, notify })`, which answers `sync-request`s and exposes `pullBookmarks(peerId)`. The browser instance lives in `bookmarkSyncService.ts` (default export) and is wired to `syncClient`, the bookmarks store and the notifications store; it is a separate file because `bookmarks.ts` imports `mergeBookmarks` and the instance imports the store. The store gained `getAll()` and `mergeFromRemote(stories)`, both using the existing `db` instance.
+- As built: `pullBookmarks` returns an `Effect` that succeeds with `{ added, markedViewed, skippedInvalid }` or fails with `BookmarkPullError` (in `errors/errors.ts`) whose `reason` is `Timeout`, `PeerLeft`, `TransferFailed` or `MergeFailed` (the Dexie transaction failed; the table is unchanged). `PeerLeft` also covers a peer that isn't in `syncPeers` when the pull starts (and a client disconnect, which empties the list). A second pull while one is in progress fails at once with `TransferFailed`, so only one `requestId` is ever pending. Duplicate remote ids are added once (viewed if any copy is viewed).
+- As built: for the "20 s after the last chunk" timeout, `syncSession`/`syncClient` gained an `activity` stream (`{ from, kind }` for every decrypted frame from a peer whose `hello` arrived), and the requester restarts its timer on every `sync-response` chunk from the source. Constants `SYNC_PULL_TIMEOUT_MS = 20_000` and `SYNC_PULL_NOTIFICATION_INTERVAL_MS = 10_000` are in `configs/client.ts`. Request bodies must carry a 22-char base64url `requestId`, otherwise they are ignored. The notification is "Lesezeichen abgerufen" / "‹deviceName› hat deine Lesezeichen abgerufen." as an app notification with the bookmark notification timeout (5 s).
+- As built (large pulls, measured with system Chromium against the local relay and `npm run dev`, two browser contexts, `RTCPeerConnection` removed to force the relay unless noted, realistic story rows of about 250 B): 2,000 stories (506 KB JSON) in 0.12 s; 3,000 stories (760 KB) in 0.30 s; 10,000 stories (2.5 MB, about 180 frames, limited by the 40 frames/s pacing) in 3.3 s; 3,000 stories over `direct` in 0.12 s. All pulls added every story, neither socket was terminated or reconnected (status stayed `Connected`), and the source showed the notification with the requester's device name.
 
 ## Testing
 
