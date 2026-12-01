@@ -19,7 +19,7 @@ Remarks:
 - The "Online-Geräte" item contains the list of devices itself instead of separate items.
 - The buttons in "Gerät hinzufügen" use a grid with equal-width buttons.
 - The same button grid is used in "Schlüssel verwalten" and in the setup view.
-- Only one button per group is a primary button. The others are secondary (outlined).
+- Only one button per group is a primary button. The others use the plain secondary style.
 - "Neuen Schlüssel erstellen" in "Schlüssel verwalten" is a primary button.
 - The Synchronisierung section is shown below "Quellen".
 - A green dot is shown next to "Verbunden".
@@ -41,9 +41,9 @@ Issues:
 
 ## Technical notes
 
-- Shared button classes live in `ui/src/lib/components/settings/sync/syncStyles.ts`.
 - The scroll lock is counted (`ui/src/lib/utils/scrollLock.ts`), so overlapping modals only release it when the last one closes. `Modal.svelte` uses it instead of toggling `overflow` directly.
-- Commits in `ui`: `e02be78` (layout, scroll lock), `3107042` (button grid, primary actions).
+- Shared width and grid classes live in `ui/src/lib/components/settings/sync/syncStyles.ts`. The buttons keep the shared `primary` and `secondary` styles from `button.styles.ts`, with no sync-only variants.
+- Commits in `ui`: `e02be78` (layout, scroll lock), `3107042` (button grid, primary actions), `984cb46` (plain secondary buttons).
 
 ## Testing
 
