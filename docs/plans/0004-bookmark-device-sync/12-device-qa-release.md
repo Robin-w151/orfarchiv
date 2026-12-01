@@ -105,6 +105,7 @@ NAT traversal, iOS PWA storage, camera permissions and mobile background behavio
 ## Technical notes
 
 - Relay deployment: story 04. STUN deployment: story 05. UI behaviour: stories 07–11.
+- From story 08: direct transport was only verified in Chromium. While running the steps, also check Firefox and Safari/WebKit: the transport becomes "Direkt" (or falls back to "Relay" cleanly), and the CSP doesn't block WebRTC. Record any failing engine as a `TODO` in [08](08-webrtc-transport.md).
 - Release flow for `ui`: semantic-release on `develop`/`main` (see [epic 0003 story 07](../0003-sveltekit-3-migration/07-release-to-develop.md)).
 
 ## Out of scope
