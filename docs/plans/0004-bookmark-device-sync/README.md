@@ -121,7 +121,7 @@ coturn in `--stun-only` mode on the VPS (`network_mode: host`, UDP 3478, logging
 | 13  | [Sync section review fixes](13-sync-section-review-fixes.md)    | Claude | S    | 11             | Done        |
 | 14  | [PR review fixes](14-pr-review-fixes.md)                        | Claude | M    | 13             | Done        |
 | 16  | [Separate generic peer transport](16-generic-peer-transport.md) | Claude | M    | 14             | Done        |
-| 15  | [Reconnect with Effect](15-effect-reconnect.md)                 | Claude | M    | 16             | Todo        |
+| 15  | [Reconnect with Effect](15-effect-reconnect.md)                 | Claude | M    | 16             | Done        |
 
 **Size overview:** 5×S, 10×M, 1×L. Claude: 3×S, 8×M, 1×L (12 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
 
