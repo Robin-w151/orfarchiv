@@ -34,6 +34,7 @@ As the maintainer, I want the relay reconnect logic expressed with Effect, so th
 - `Schedule.jittered` spreads delays between 80 % and 120 %, the current code between 50 % and 100 %.
 - `services/ai/ai.ts` already uses `Schedule.exponential(...).pipe(Schedule.jittered)`.
 - Implementation: each connection runs in a scope (`Effect.acquireRelease`), so closing, interrupting and relay closes share one release path (bye with timeout, then close router, relay transport and session). A close before the join fails with `PeerConnectionClosedError` and is retried; a terminal close carries a `code` and ends the fiber with the error status.
+- Any other failure of the fiber (for example key derivation rejecting where `crypto.subtle` is unavailable) is logged and sets the status to `Disabled`; interruptions are ignored. Added after the PR review.
 - The jitter is applied before the cap, so delays never exceed `PEER_RECONNECT_MAX_DELAY_MS`.
 - Delays with no jitter: after a joined connection closes 1 s, then failed attempts 1 s, 2 s, 4 s, … capped at 30 s. Before, the first delay after a close was 0.5–1 s.
 - The environment's `random` is provided as Effect's `Random` service, so tests control the jitter.

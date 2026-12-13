@@ -42,6 +42,7 @@ Store methods: `generateSecret()` (`crypto.randomUUID()`), `setSecret(value)` (v
 
 ## Technical notes
 
+- Later changes: key derivation and encryption moved to `ui/src/lib/services/peer/protocol/peerCrypto.ts` in [16](16-generic-peer-transport.md), with `deriveSyncKeys` renamed to `derivePeerKeys(secret, namespace)`, the HKDF info strings derived from the namespace and `SyncDecryptError` renamed to `PeerDecryptError`. Secret validation (`normalizeSecret`, `isValidSecret`) lives in `ui/src/lib/services/sync/syncSecret.ts`.
 - New files: `ui/src/lib/models/sync.ts` (Effect `Schema` for `SyncSettings`; the error classes `InvalidSyncSecretError` and `SyncDecryptError` live in `ui/src/lib/errors/errors.ts` with the other `Data.TaggedError`s), `ui/src/lib/services/sync/syncCrypto.ts`, `ui/src/lib/stores/syncSettings.ts` (pattern from [ui/src/lib/stores/settings.ts](../../../ui/src/lib/stores/settings.ts): `svelte-persisted-store`, schema validation of stored data, browser guard).
 - Constants in [ui/src/lib/configs/client.ts](../../../ui/src/lib/configs/client.ts): `SYNC_STORE_NAME = 'sync'`, the HKDF info strings, `SYNC_DEVICE_NAME_MAX_LENGTH = 40`.
 - base64url helper: a small helper in `ui/src/lib/utils/base64url.ts` (`btoa`/`atob`). The browserslist target is `baseline 2024`, and `Uint8Array.prototype.toBase64` / `Uint8Array.fromBase64` are only Baseline 2025, so they are not guaranteed.

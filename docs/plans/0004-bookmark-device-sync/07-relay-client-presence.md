@@ -54,6 +54,7 @@ As a user, I want to see which of my other devices are online right now, so that
 
 ## Technical notes
 
+- Later changes: frames, session, relay transport and the connection lifecycle moved to `ui/src/lib/services/peer/` in [16](16-generic-peer-transport.md) (`peerFrames.ts`, `peerSession.ts`, `transport/relayTransport.ts`, `peerClient.ts`); `syncClient.ts` is now an adapter. Frame fields were renamed to `version`, `messageId`, `sequence` in [14](14-pr-review-fixes.md), the hello body became `{ protocol, metadata }` and `SYNC_*` transport constants became `PEER_*`. Reconnecting uses an Effect schedule since [15](15-effect-reconnect.md).
 - New files under `ui/src/lib/services/sync/`: `syncClient.ts`, `relayTransport.ts`, `syncFrames.ts` (frame schema, chunk/reassemble, encrypt/decrypt via story 06), `syncTransport.ts` (interface). Stores in `ui/src/lib/stores/syncPeers.ts` / `syncStatus.ts`.
 - Relay envelope: `#common/relay/relay.ts` from story 02. Bump the `src/lib/shared/common` submodule in `ui`.
 - The client is a browser-only singleton (`if (browser)` guard as in [bookmarks.ts](../../../ui/src/lib/stores/bookmarks.ts)). It is **not** started from the root layout. Story 10's `Sync.svelte` calls `acquire()` on mount and the returned release on destroy. Until story 10 exists, tests call `acquire()` directly.

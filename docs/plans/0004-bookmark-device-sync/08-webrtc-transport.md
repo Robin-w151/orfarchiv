@@ -35,6 +35,7 @@ As a user, I want my devices to talk to each other directly when they can, so th
 
 ## Technical notes
 
+- Later changes: `webRtcTransport.ts` and the router (`peerTransportRouter.ts`, formerly `syncTransportRouter.ts`) live in `ui/src/lib/services/peer/transport/` since [16](16-generic-peer-transport.md). The data channel label comes from the peer namespace, `SYNC_WEBRTC_*` constants became `PEER_WEBRTC_*`, and transport, event and route values are PascalCase (`Direct`, `Relay`, `Open`, …).
 - New: `ui/src/lib/services/sync/webRtcTransport.ts`, and a transport router in `syncClient.ts` that picks `direct` or `relay` per peer.
 - Constants in [ui/src/lib/configs/client.ts](../../../ui/src/lib/configs/client.ts): `SYNC_WEBRTC_CONNECT_TIMEOUT_MS`, `SYNC_WEBRTC_DISCONNECT_GRACE_MS`, `SYNC_DATACHANNEL_BUFFER_HIGH_BYTES`.
 - Follow the "perfect negotiation" pattern only as far as needed. With deterministic offerer selection, the polite/impolite roles are fixed.
