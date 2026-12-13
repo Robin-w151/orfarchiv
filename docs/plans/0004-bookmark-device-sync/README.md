@@ -119,8 +119,10 @@ coturn in `--stun-only` mode on the VPS (`network_mode: host`, UDP 3478, logging
 | 11  | [QR code pairing](11-qr-code-pairing.md)                     | Claude | M    | 10             | Done        |
 | 12  | [Device QA and release](12-device-qa-release.md)             | Human  | M    | 04, 05, 08, 11 | In progress |
 | 13  | [Sync section review fixes](13-sync-section-review-fixes.md) | Claude | S    | 11             | Done        |
+| 14  | [PR review fixes](14-pr-review-fixes.md)                     | Claude | M    | 13             | Done        |
+| 15  | [Reconnect with Effect](15-effect-reconnect.md)              | Claude | M    | 14             | Todo        |
 
-**Size overview:** 5×S, 7×M, 1×L. Claude: 3×S, 5×M, 1×L (9 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
+**Size overview:** 5×S, 9×M, 1×L. Claude: 3×S, 7×M, 1×L (11 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
 
 ## Story order
 
@@ -143,9 +145,11 @@ flowchart TD
   S08 --> S12
   S11 --> S12
   S11 --> S13["13 Sync section review fixes - S"]
+  S13 --> S14["14 PR review fixes - M"]
+  S14 --> S15["15 Reconnect with Effect - M"]
   classDef claude fill:#e8f0fe,stroke:#4a6fd1
   classDef human fill:#fff4e5,stroke:#d18a00
-  class S02,S03,S06,S07,S08,S09,S10,S11,S13 claude
+  class S02,S03,S06,S07,S08,S09,S10,S11,S13,S14,S15 claude
   class S01,S04,S05,S12 human
   click S01 "./01-create-relay-repo.md"
   click S02 "./02-shared-relay-protocol.md"
@@ -160,6 +164,8 @@ flowchart TD
   click S11 "./11-qr-code-pairing.md"
   click S12 "./12-device-qa-release.md"
   click S13 "./13-sync-section-review-fixes.md"
+  click S14 "./14-pr-review-fixes.md"
+  click S15 "./15-effect-reconnect.md"
 ```
 
 Stories 01, 02 and 06 can start right away and in parallel. Stories 08 and 09 can run in parallel after 07. The relay deployment (04) must be done before 10, so its e2e tests run against a live relay. The STUN deployment (05) can happen at any point before 12.
