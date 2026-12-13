@@ -3,8 +3,8 @@
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Claude
 **Status:** Todo
-**Depends on:** 14
-**Size:** M — rewrites the connection lifecycle of the sync client; well covered by existing tests, but timing sensitive
+**Depends on:** 16
+**Size:** M — rewrites the connection lifecycle of the peer client; well covered by existing tests, but timing sensitive
 
 ## User story
 
@@ -12,9 +12,9 @@ As the maintainer, I want the relay reconnect logic expressed with Effect, so th
 
 ## Description
 
-`syncClient.ts` reconnects with a hand-written exponential backoff (`getReconnectDelay`, an attempt counter, a reconnect timer and a generation counter). Express the connection lifecycle as an Effect fiber instead:
+`peerClient.ts` (story 16) reconnects with a hand-written exponential backoff (`getReconnectDelay`, an attempt counter, a reconnect timer and a generation counter). Express the connection lifecycle as an Effect fiber instead:
 
-1. Connect and wait until the relay sends the first peer list, retried with `Schedule.exponential(SYNC_RECONNECT_MIN_DELAY_MS)`, `Schedule.jittered` and a cap at `SYNC_RECONNECT_MAX_DELAY_MS` via `Schedule.modifyDelay`.
+1. Connect and wait until the relay sends the first peer list, retried with `Schedule.exponential(PEER_RECONNECT_MIN_DELAY_MS)`, `Schedule.jittered` and a cap at `PEER_RECONNECT_MAX_DELAY_MS` via `Schedule.modifyDelay`.
 2. Wait until the connection closes. Stop on terminal errors (room full, unsupported version).
 3. Repeat, so the schedule starts over after every successful join.
 
@@ -22,7 +22,7 @@ As the maintainer, I want the relay reconnect logic expressed with Effect, so th
 
 ## Acceptance criteria
 
-- [ ] Reconnect delays grow exponentially with jitter and are capped at `SYNC_RECONNECT_MAX_DELAY_MS`.
+- [ ] Reconnect delays grow exponentially with jitter and are capped at `PEER_RECONNECT_MAX_DELAY_MS`.
 - [ ] The backoff starts over after a successful join.
 - [ ] Terminal relay errors stop reconnecting and show the error status.
 - [ ] Disabling sync, hiding the page or going offline cancels a pending reconnect.
@@ -36,7 +36,7 @@ As the maintainer, I want the relay reconnect logic expressed with Effect, so th
 
 ## Testing
 
-- Adapt `syncClient.spec.ts` to the new timing. Check whether the Effect clock works with the fake timers used there, otherwise provide a `TestClock`.
+- Adapt `syncClient.spec.ts` (which tests the lifecycle through the sync adapter) to the new timing. Check whether the Effect clock works with the fake timers used there, otherwise provide a `TestClock`.
 
 ## Out of scope
 
