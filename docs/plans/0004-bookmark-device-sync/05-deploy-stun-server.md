@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Human
-**Status:** Todo
+**Status:** Done
 **Depends on:** 04
 **Size:** S — one container, one firewall rule and one Vercel env var; the hostname and DNS already exist from story 04
 
@@ -22,9 +22,9 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 
 #### Prerequisites
 
-- [ ] Story 04 is done: `relay.orfarchiv.news` resolves to the VPS.
-- [ ] SSH + sudo on `<vps>`, access to the Vercel project.
-- [ ] Pick the coturn image version, the same way the MongoDB image was pinned in epic 0001:
+- [x] Story 04 is done: `relay.orfarchiv.news` resolves to the VPS.
+- [x] SSH + sudo on `<vps>`, access to the Vercel project.
+- [x] Pick the coturn image version, the same way the MongoDB image was pinned in epic 0001:
   1. Open https://hub.docker.com/r/coturn/coturn/tags and choose the newest plain version tag (e.g. `4.7.0`; not `latest`, not `-alpine`/`-debian` variants unless you prefer them) that was pushed at least 48 h ago. That is `<COTURN_TAG>`.
   2. Read its digest, the fingerprint of the exact image content:
      ```sh
@@ -47,7 +47,7 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 
    ```yaml
    orfarchiv-stun:
-     image: coturn/coturn:<COTURN_TAG>@<COTURN_DIGEST>
+     image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
      restart: unless-stopped
      network_mode: host
      read_only: true
@@ -56,18 +56,17 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
        - --stun-only
        - --listening-port=3478
        - --no-tls
-       - --no-dtls
-       - --no-cli
-       - --no-software-attribute
        - --no-multicast-peers
        - --fingerprint
        - --no-stdout-log
+       - --simple-log
        - --log-file=/dev/null
    ```
 
    - `network_mode: host`: coturn must see each client's real source address. With Docker port mapping, IPv6 and some UDP paths go through docker-proxy, which hides that address and returns wrong results.
-   - Logging off: the STUN server would otherwise log client IP addresses.
+   - Logging off: the STUN server would otherwise log client IP addresses. `--simple-log` is required: without it coturn appends `_<date>.log` to the file name, can't open `/dev/null_<date>.log` and falls back to a log file in `/var/tmp`.
    - Check each flag against `docker run --rm coturn/coturn:<COTURN_TAG> --help` for the chosen version. If a flag doesn't exist (renamed between versions), drop it and note this in the story.
+   - Dropped for coturn 4.19.x: `--no-dtls` (removed; DTLS listeners are opt-in via `--dtls`), `--no-cli` (deprecated no-op that logs an error; the CLI is opt-in via `--cli`) and `--no-software-attribute` (deprecated; the software attribute is off unless `--software-attribute` is set). The defaults already give the intended behaviour.
 
    ```sh
    cd <compose-dir>
@@ -81,7 +80,6 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 3. **Firewall**
 
    coturn uses host networking, so incoming packets go through the host's `INPUT` chain, not Docker's `DOCKER-USER` chain. The firewall is kept in `/etc/iptables/rules.v4` and `/etc/iptables/rules.v6`, edited by hand. Add the rule there and load the files. Don't use `iptables-save > rules.v4`: with Docker running, that would also write Docker's own chains into the file.
-
    1. Back up both files:
       ```sh
       sudo cp /etc/iptables/rules.v4 /etc/iptables/rules.v4.bak
@@ -117,7 +115,7 @@ The server reuses the hostname `relay.orfarchiv.news` from story 04 on port `347
 From a machine that is **not** the VPS:
 
 ```sh
-docker run --rm --entrypoint turnutils_stunclient coturn/coturn:<COTURN_TAG> relay.orfarchiv.news
+docker run --rm --entrypoint turnutils_stunclient coturn/coturn:4.19.2 relay.orfarchiv.news
 ```
 
 **Expected:** output contains `UDP reflexive addr: <YOUR_PUBLIC_IP>:<PORT>`, and the IP matches `curl -4 -s ifconfig.me` on that machine.
@@ -156,12 +154,14 @@ ssh <vps> 'cd <compose-dir> && docker compose logs orfarchiv-stun'
 
 ## Acceptance criteria
 
-- [ ] Given a client outside the VPS, when it sends a STUN binding request to `relay.orfarchiv.news:3478/udp`, then it receives its public reflexive address.
-- [ ] Given the coturn container, then it only provides STUN: a TURN allocation request is refused (Trickle ICE with a `turn:` URL gathers no `relay` candidates).
-- [ ] Given the container logs, then they contain no client IP addresses.
-- [ ] `PUBLIC_SYNC_STUN_URL` is set on Vercel for all environments.
+- [x] Given a client outside the VPS, when it sends a STUN binding request to `relay.orfarchiv.news:3478/udp`, then it receives its public reflexive address.
+- [x] Given the coturn container, then it only provides STUN: a TURN allocation request is refused (Trickle ICE with a `turn:` URL gathers no `relay` candidates).
+- [x] Given the container logs, then they contain no client IP addresses.
+- [x] `PUBLIC_SYNC_STUN_URL` is set on Vercel for all environments.
 
 ## Technical notes
+
+- As deployed: `coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f`, STUN URL `stun:relay.orfarchiv.news:3478` (`PUBLIC_SYNC_STUN_URL` on Vercel). Flags dropped for this version: `--no-dtls`, `--no-cli`, `--no-software-attribute`; `--simple-log` added.
 
 - Consumed by story 08 (`iceServers`). The browser connects to STUN over UDP, which CSP doesn't restrict.
 - coturn docs: https://github.com/coturn/coturn/blob/master/README.turnserver

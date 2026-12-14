@@ -1,6 +1,6 @@
 # Epic 0004: Bookmark device sync
 
-**Status:** Planned
+**Status:** Done
 **Created:** 2026-10-31
 
 ## Summary
@@ -22,6 +22,7 @@ Users can copy bookmarks between their devices with no account. Every installati
 
 - Automatic or background sync, and presence outside the Synchronisierung section. Sync only happens when the user presses the button.
 - Syncing deletions (no tombstones). **Known limitation:** a bookmark deleted locally comes back when it is pulled from a device that still has it. Accepted for v1.
+- Instant removal of devices that lose their network. **Known limitation:** a device that goes offline without closing its socket (network drop, sleep) can't send `bye`, so other devices keep listing it until the relay's ping timeout closes its socket (30–60 s). A pull from it in that window gets no response. Accepted for v1 (found in story 07).
 - Setting a bookmark back to "not viewed" through sync. Viewed status only ever goes from not viewed to viewed.
 - Syncing settings, AI keys, sources or anything other than bookmarks.
 - Removing a single device from a group. The only way out is a new secret (see Risks).
@@ -103,22 +104,26 @@ coturn in `--stun-only` mode on the VPS (`network_mode: host`, UDP 3478, logging
 
 ## Stories
 
-| #   | Story                                                       | Owner  | Size | Depends on     | Status |
-| --- | ----------------------------------------------------------- | ------ | ---- | -------------- | ------ |
-| 01  | [Create relay repository](01-create-relay-repo.md)          | Human  | S    | –              | Todo   |
-| 02  | [Shared relay protocol](02-shared-relay-protocol.md)        | Claude | S    | –              | Todo   |
-| 03  | [Relay service](03-relay-service.md)                        | Claude | M    | 01, 02         | Todo   |
-| 04  | [Deploy relay on VPS](04-deploy-relay.md)                   | Human  | M    | 03             | Todo   |
-| 05  | [Deploy STUN server](05-deploy-stun-server.md)              | Human  | S    | 04             | Todo   |
-| 06  | [Sync identity and crypto](06-sync-identity-crypto.md)      | Claude | S    | –              | Todo   |
-| 07  | [Relay client and presence](07-relay-client-presence.md)    | Claude | M    | 02, 03, 06     | Todo   |
-| 08  | [WebRTC transport with fallback](08-webrtc-transport.md)    | Claude | L    | 07             | Todo   |
-| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)      | Claude | M    | 07             | Todo   |
-| 10  | [Sync settings UI and link pairing](10-sync-settings-ui.md) | Claude | M    | 04, 09         | Todo   |
-| 11  | [QR code pairing](11-qr-code-pairing.md)                    | Claude | M    | 10             | Todo   |
-| 12  | [Device QA and release](12-device-qa-release.md)            | Human  | M    | 04, 05, 08, 11 | Todo   |
+| #   | Story                                                           | Owner  | Size | Depends on     | Status |
+| --- | --------------------------------------------------------------- | ------ | ---- | -------------- | ------ |
+| 01  | [Create relay repository](01-create-relay-repo.md)              | Human  | S    | –              | Done   |
+| 02  | [Shared relay protocol](02-shared-relay-protocol.md)            | Claude | S    | –              | Done   |
+| 03  | [Relay service](03-relay-service.md)                            | Claude | M    | 01, 02         | Done   |
+| 04  | [Deploy relay on VPS](04-deploy-relay.md)                       | Human  | M    | 03             | Done   |
+| 05  | [Deploy STUN server](05-deploy-stun-server.md)                  | Human  | S    | 04             | Done   |
+| 06  | [Sync identity and crypto](06-sync-identity-crypto.md)          | Claude | S    | –              | Done   |
+| 07  | [Relay client and presence](07-relay-client-presence.md)        | Claude | M    | 02, 03, 06     | Done   |
+| 08  | [WebRTC transport with fallback](08-webrtc-transport.md)        | Claude | L    | 07             | Done   |
+| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)          | Claude | M    | 07             | Done   |
+| 10  | [Sync settings UI and link pairing](10-sync-settings-ui.md)     | Claude | M    | 04, 09         | Done   |
+| 11  | [QR code pairing](11-qr-code-pairing.md)                        | Claude | M    | 10             | Done   |
+| 12  | [Device QA and release](12-device-qa-release.md)                | Human  | M    | 04, 05, 08, 11 | Done   |
+| 13  | [Sync section review fixes](13-sync-section-review-fixes.md)    | Claude | S    | 11             | Done   |
+| 14  | [PR review fixes](14-pr-review-fixes.md)                        | Claude | M    | 13             | Done   |
+| 16  | [Separate generic peer transport](16-generic-peer-transport.md) | Claude | M    | 14             | Done   |
+| 15  | [Reconnect with Effect](15-effect-reconnect.md)                 | Claude | M    | 16             | Done   |
 
-**Size overview:** 4×S, 7×M, 1×L. Claude: 2×S, 5×M, 1×L (8 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
+**Size overview:** 5×S, 10×M, 1×L. Claude: 3×S, 8×M, 1×L (12 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
 
 ## Story order
 
@@ -140,9 +145,13 @@ flowchart TD
   S05 --> S12
   S08 --> S12
   S11 --> S12
+  S11 --> S13["13 Sync section review fixes - S"]
+  S13 --> S14["14 PR review fixes - M"]
+  S14 --> S16["16 Separate generic peer transport - M"]
+  S16 --> S15["15 Reconnect with Effect - M"]
   classDef claude fill:#e8f0fe,stroke:#4a6fd1
   classDef human fill:#fff4e5,stroke:#d18a00
-  class S02,S03,S06,S07,S08,S09,S10,S11 claude
+  class S02,S03,S06,S07,S08,S09,S10,S11,S13,S14,S15,S16 claude
   class S01,S04,S05,S12 human
   click S01 "./01-create-relay-repo.md"
   click S02 "./02-shared-relay-protocol.md"
@@ -156,6 +165,10 @@ flowchart TD
   click S10 "./10-sync-settings-ui.md"
   click S11 "./11-qr-code-pairing.md"
   click S12 "./12-device-qa-release.md"
+  click S13 "./13-sync-section-review-fixes.md"
+  click S14 "./14-pr-review-fixes.md"
+  click S15 "./15-effect-reconnect.md"
+  click S16 "./16-generic-peer-transport.md"
 ```
 
 Stories 01, 02 and 06 can start right away and in parallel. Stories 08 and 09 can run in parallel after 07. The relay deployment (04) must be done before 10, so its e2e tests run against a live relay. The STUN deployment (05) can happen at any point before 12.
@@ -193,4 +206,4 @@ Stories 01, 02 and 06 can start right away and in parallel. Stories 08 and 09 ca
 - The relay and STUN server run in production on the VPS. `PUBLIC_SYNC_RELAY_URL` and `PUBLIC_SYNC_STUN_URL` are set on Vercel.
 - `TEST_SYNC_REQUIRED: 'true'` is set in `ui/.github/workflows/test.yaml`, and the sync specs run (not skip) against the production deployment.
 - Manual QA in story 12 passes for phone↔phone and phone↔desktop, over both direct and relay transport.
-- The feature is released to `develop` and then to production.
+- The feature is released to `develop` and then to production. Released to `develop` (`ui` 5.0.0-next.24); the production release is deferred and happens outside this epic.

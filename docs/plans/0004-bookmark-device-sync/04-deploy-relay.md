@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Human
-**Status:** Todo
+**Status:** Done
 **Depends on:** 03
 **Size:** M — DNS, certificate, compose entry, nginx vhost and a Vercel env var; touches live systems that already serve other traffic
 
@@ -20,10 +20,10 @@ The VPS, DNS and Vercel can only be reached by the maintainer. This story deploy
 
 #### Prerequisites
 
-- [ ] Story 03 is merged, and `ghcr.io/robin-w151/orfarchiv-relay:<VERSION>` exists (check the repo's `Packages` sidebar). `<VERSION>` is the version the release job published, e.g. `1.0.0`.
-- [ ] The ghcr package is public: `https://github.com/users/Robin-w151/packages/container/orfarchiv-relay/settings` → `Change visibility` → Public. Otherwise the VPS needs `docker login ghcr.io`, the same as for the scraper image.
-- [ ] SSH + sudo on `<vps>`. Access to the DNS provider for `orfarchiv.news` and to the Vercel project.
-- [ ] Hostname: `relay.orfarchiv.news` (decided).
+- [x] Story 03 is merged, and release `v1.0.0` was published by CI (image job pushed `ghcr.io/robin-w151/orfarchiv-relay:1.0.0` and `:latest`). Check it shows up in the repo's `Packages` sidebar.
+- [x] The ghcr package is public: `https://github.com/users/Robin-w151/packages/container/orfarchiv-relay/settings` → `Change visibility` → Public. Otherwise the VPS needs `docker login ghcr.io`, the same as for the scraper image.
+- [x] SSH + sudo on `<vps>`. Access to the DNS provider for `orfarchiv.news` and to the Vercel project.
+- [x] Hostname: `relay.orfarchiv.news` (decided).
 
 #### Steps
 
@@ -42,7 +42,7 @@ The VPS, DNS and Vercel can only be reached by the maintainer. This story deploy
 
    ```yaml
    orfarchiv-relay:
-     image: ghcr.io/robin-w151/orfarchiv-relay:<VERSION>
+     image: ghcr.io/robin-w151/orfarchiv-relay:1.0.0
      restart: unless-stopped
      read_only: true
      tmpfs: [/tmp]
@@ -136,7 +136,7 @@ The VPS, DNS and Vercel can only be reached by the maintainer. This story deploy
 ```sh
 curl -s https://relay.orfarchiv.news/health
 npx --yes wscat@6 -c wss://relay.orfarchiv.news/ws -H "Origin: https://orfarchiv.news"
-# then type: {"type":"join","room":"0000000000000000000000000000000000000000000000000000000000000000","peerId":"manual-test-peer-0001","version":1}
+# then type: {"type":"join","room":"0000000000000000000000000000000000000000000000000000000000000000","peerId":"manual-test-peer-000001","version":1}
 npx --yes wscat@6 -c wss://relay.orfarchiv.news/ws -H "Origin: https://evil.example"
 ```
 
@@ -166,15 +166,15 @@ Note: run `npx` directly, not through `timeout`/`env`, so the safe-chain wrapper
 
 ## Acceptance criteria
 
-- [ ] Given the deployment, when calling `https://relay.orfarchiv.news/health`, then it returns 200 with `status: ok`.
-- [ ] Given a WebSocket from origin `https://orfarchiv.news`, when it sends a valid `join`, then it gets a `peers` message.
-- [ ] Given another origin, then the upgrade is refused.
-- [ ] Given the VPS, when running `ss -tlnp`, then the relay container listens only on `127.0.0.1`.
-- [ ] `PUBLIC_SYNC_RELAY_URL` is set on Vercel for all environments.
+- [x] Given the deployment, when calling `https://relay.orfarchiv.news/health`, then it returns 200 with `status: ok`.
+- [x] Given a WebSocket from origin `https://orfarchiv.news`, when it sends a valid `join`, then it gets a `peers` message.
+- [x] Given another origin, then the upgrade is refused.
+- [x] Given the VPS, when running `ss -tlnp`, then the relay container listens only on `127.0.0.1`.
+- [x] `PUBLIC_SYNC_RELAY_URL` is set on Vercel for all environments.
 
 ## Technical notes
 
-- The image and env variables are defined in story 03 ([relay/README.md](../../../relay/README.md) once written).
+- The image and env variables are defined in story 03 ([relay/README.md](../../../relay/README.md)).
 - nginx/certbot conventions follow [epic 0001 story 07](../0001-self-hosted-db/07-vps-mongodb-stack.md).
 - The UI reads `PUBLIC_SYNC_RELAY_URL` via `$app/env/public` (story 07), and the CSP `connect-src` is built from it.
 

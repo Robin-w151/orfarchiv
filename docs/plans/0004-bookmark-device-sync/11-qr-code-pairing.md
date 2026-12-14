@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Claude
-**Status:** Todo
+**Status:** Done
 **Depends on:** 10
 **Size:** M — QR rendering plus an in-app camera scanner, with a new dependency, a Permissions-Policy change and browser differences (`BarcodeDetector` support)
 
@@ -33,14 +33,15 @@ As a user, I want to show a QR code on one device and scan it with another, so t
 
 ## Acceptance criteria
 
-- [ ] Given sync is on, when clicking "QR-Code anzeigen", then a QR code is shown that decodes to `https://<origin>/settings#sync=<secret>` (checked in a unit test by decoding the generated SVG/matrix).
-- [ ] Given the phone's camera app scans it, then the browser opens the settings page and the pairing dialog appears.
-- [ ] Given the in-app scanner reads a valid code, then the camera stops and the pairing confirmation from story 10 appears.
-- [ ] Given a non-pairing QR code, then a hint is shown and scanning continues.
-- [ ] Given the camera permission is denied, then a clear message is shown and no error escapes to the console.
-- [ ] Given the modal is closed, then `MediaStreamTrack.readyState` is `ended` for all tracks.
-- [ ] The production `Permissions-Policy` header contains `camera=(self)`, and the camera stays blocked for third-party frames.
-- [ ] `uqr` and `jsqr` are added as dependencies, pinned to exact versions, at least 48 h old (safe-chain), and the bundle size increase is reported in the PR (Sonda).
+- [x] Given sync is on, when clicking "QR-Code anzeigen", then a QR code is shown that decodes to `https://<origin>/settings#sync=<secret>` (checked in a unit test by decoding the generated SVG/matrix).
+- [x] Given the phone's camera app scans it, then the browser opens the settings page and the pairing dialog appears. Deferred to story 12 (needs a real device; decided during implementation).
+- [x] Given the in-app scanner reads a valid code, then the camera stops and the pairing confirmation from story 10 appears.
+- [x] Given a non-pairing QR code, then a hint is shown and scanning continues.
+- [x] Given the camera permission is denied, then a clear message is shown and no error escapes to the console.
+- [x] Given the modal is closed, then `MediaStreamTrack.readyState` is `ended` for all tracks.
+- [x] The `Permissions-Policy` header contains `camera=(self)` on every route, and the camera stays blocked for third-party frames.
+  - Verified on the branch's Vercel preview with curl (`/`, `/settings`, `/bookmarks`). The header rule's `source` was changed from `/` to `/(.*)`, because before that, production only sent the security headers on `/` (checked with curl). The production check after release moves to story 12.
+- [x] `uqr` and `jsqr` are added as dependencies, pinned to exact versions, at least 48 h old (safe-chain), and the bundle size increase is reported (local build numbers in the Technical notes instead of a PR, decided during implementation).
 
 ## Technical notes
 
@@ -49,6 +50,12 @@ As a user, I want to show a QR code on one device and scan it with another, so t
 - Considered for scanning: the `barcode-detector` polyfill (backed by `zxing-wasm`; better on damaged or angled codes, but ~1 MB of WASM that loads from a CDN by default, which means CSP and self-hosting work), `qr-scanner` (worker-based, unmaintained), and `html5-qrcode` (heavy, ships its own UI). Switch to the `barcode-detector` polyfill only if story 12 shows `jsqr` failing on real devices.
 - New: `ui/src/lib/components/settings/sync/SyncQrCode.svelte`, `SyncQrScanner.svelte`, `ui/src/lib/utils/qr.ts`.
 - Install through `npm` in `ui` directly (not through `timeout`/`env` wrappers).
+- As built: `uqr@0.1.3` (published 2026-04-03) and `jsqr@1.4.0` (published 2021-04-24) are runtime dependencies, pinned exactly; `jsqr` ships its own types. `ui/src/lib/utils/qr.ts` has `createQrCode(text)` (`encode(text, { ecc: 'M', border: 2 })`, rendered as one `<path>` of horizontal runs) and `createQrDecoder()` (`BarcodeDetector` if it supports `qr_code`, otherwise `import('jsqr')`). The scanner draws video frames to a canvas (≤ 640 px long side, every 125 ms) and passes the `ImageData` to the decoder.
+- As built: the pairing-value parser is `parseSyncCode(value)` in `syncLink.ts`. It accepts a bare UUIDv4 (via `normalizeSecret`) or any `http:`/`https:` URL whose path is `/settings` (trailing slash allowed) and whose fragment has `sync=<valid secret>`, regardless of host, so production, `develop`, Vercel previews, Docker and localhost codes all work. Everything else (other paths, query instead of fragment, other schemes, invalid secrets) shows "Kein ORF-Archiv-Code". A scanned secret goes through the same `requestJoin` as link pairing ("Bereits verbunden" info or the join confirmation).
+- As built: "QR-Code anzeigen" sits in `SyncPairing.svelte` next to "Link teilen" and opens `SyncQrCode.svelte` (white background, 256/320 px). The `qrCode` snippet placeholder from story 10 was replaced by this button. "QR-Code scannen" appears in `SyncSetup.svelte` (sync off) and `SyncPairing.svelte` (sync on). `Sync.svelte` shows it only if `getUserMedia` exists and `enumerateDevices()` lists a `videoinput`, and owns the `SyncQrScanner.svelte` modal. The scanner stops all tracks after a valid scan, on close, on destroy and when the page is hidden, and restarts the camera when the page becomes visible again (unless access was denied). Denied access (`NotAllowedError` / `SecurityError`) shows "Kamerazugriff verweigert"; other `getUserMedia` errors show "Kamera nicht verfügbar". Nothing is logged in either case.
+- As built: `vercel.json` now has `camera=(self)`. Note that its header rule uses `"source": "/"`, which on Vercel matches only the root path, so `/settings` itself is served without these headers; the browser default for `camera` is also `self`, so third-party frames stay blocked either way. Not verified on a deployment.
+- As built, bundle size (local `vite build`, Sonda report in `.sonda/`, numbers from source maps): `uqr` adds ≈ 10.2 KB minified / ≈ 3.8 KB gzip to the settings route chunk, plus ≈ 3.1 KB minified for the new components and `qr.ts`; nothing is added to the entry chunks. `jsqr` is a separate lazy chunk of ≈ 130 KB minified / ≈ 45.6 KB gzip, loaded only when the scanner runs without `BarcodeDetector`. The service worker precaches it like every other immutable chunk.
+- As built, E2E: Playwright's camera is faked in the page (`tests/pages/settings.page.ts` `mockCamera`): `getUserMedia` returns a real `MediaStream` from `canvas.captureStream()` showing a QR code generated with `uqr`, so the real scanner and decoder run (Chromium on Linux has no `BarcodeDetector`, so this covers `jsqr`). This avoids a launch flag and a committed y4m file, and lets each test use its own secret.
 
 ## Testing
 

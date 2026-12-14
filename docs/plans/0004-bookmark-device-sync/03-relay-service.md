@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Claude
-**Status:** Todo
+**Status:** Done
 **Depends on:** 01, 02
 **Size:** M — a new small service plus repo scaffolding (lint, tests, Dockerfile, CI); the logic is simple, the main work is the setup
 
@@ -28,16 +28,16 @@ Behaviour:
 
 ## Acceptance criteria
 
-- [ ] Given two clients joined to room R and one to room S, when a client in R sends to the peer in S, then it gets `UnknownPeer` and the S client receives nothing.
-- [ ] Given two clients in the same room, when A sends `{to: B, payload}`, then B receives `{type: 'message', from: A, payload}` with the same payload bytes.
-- [ ] Given a room with 16 peers, when a 17th joins, then it gets `RoomFull` and is closed.
-- [ ] Given a peer leaves, then the remaining peers get an updated `peers` list, and the room is deleted from memory when empty (checked through `/health`).
-- [ ] Given a 70 KiB frame, then the socket is closed with 1009 and the relay keeps running.
-- [ ] Given a socket that sends no `join` within 10 s, then it is closed with 4000.
-- [ ] Given a disallowed `Origin`, then the upgrade is refused.
-- [ ] Given the default allow-list, then `https://orfarchiv-git-feat-x-robins-projects-bb10f956.vercel.app` is accepted, and `https://evil.vercel.app` and `https://orfarchiv-a.b-robins-projects-bb10f956.vercel.app` are refused (`it.each` table).
-- [ ] Test logs and code contain no logging of room or peer IDs.
-- [ ] `npm run lint`, `npm run test` and `docker build .` succeed. CI publishes `ghcr.io/robin-w151/orfarchiv-relay:<version>` and `:latest` on push to `main`.
+- [x] Given two clients joined to room R and one to room S, when a client in R sends to the peer in S, then it gets `UnknownPeer` and the S client receives nothing.
+- [x] Given two clients in the same room, when A sends `{to: B, payload}`, then B receives `{type: 'message', from: A, payload}` with the same payload bytes.
+- [x] Given a room with 16 peers, when a 17th joins, then it gets `RoomFull` and is closed.
+- [x] Given a peer leaves, then the remaining peers get an updated `peers` list, and the room is deleted from memory when empty (checked through `/health`).
+- [x] Given a 70 KiB frame, then the socket is closed with 1009 and the relay keeps running.
+- [x] Given a socket that sends no `join` within 10 s, then it is closed with 4000.
+- [x] Given a disallowed `Origin`, then the upgrade is refused.
+- [x] Given the default allow-list, then `https://orfarchiv-git-feat-x-robins-projects-bb10f956.vercel.app` is accepted, and `https://evil.vercel.app` and `https://orfarchiv-a.b-robins-projects-bb10f956.vercel.app` are refused (`it.each` table).
+- [x] Test logs and code contain no logging of room or peer IDs.
+- [x] `npm run lint`, `npm run test` and `docker build .` succeed. CI publishes `ghcr.io/robin-w151/orfarchiv-relay:<version>` and `:latest` on push to `main`.
 
 ## Technical notes
 
@@ -48,6 +48,9 @@ Behaviour:
 - CI: copy [scraper/.github/workflows/ci.yaml](../../../scraper/.github/workflows/ci.yaml) (jobs `check`, `test`, `release` with SSH commit signing and semantic-release, `image` building `linux/amd64,linux/arm64` and pushing to ghcr), drop the MongoDB steps, and rename the image to `orfarchiv-relay`. It uses the secrets `SSH_SIGNING_KEY`, `SSH_SIGNING_KEY_PUBLIC`, `GIT_NAME` and `GIT_EMAIL` from story 01. Also copy the semantic-release config from the scraper's `package.json`.
 - The README documents the env variables and the security model in a few lines. This is an explicitly requested doc for a new repo; keep it short.
 - Use the branch decided in the epic's assumptions inside `relay`.
+- As built: the scraper keeps its semantic-release config in `.releaserc.json` (not `package.json`), so the relay copies that file. `npm start` runs `vite build`, then `vite build --watch` alongside `node --watch dist/relay.js`, so dev and the image run the same bundled Node `ws` (the shared module's extensionless imports need the bundler). `src/index.ts` uses `NodeRuntime.runMain` from `@effect/platform-node` (as in the scraper; its transitive `@effect/platform-node-shared`, `undici` and `redis` are pinned via `overrides` to the scraper's versions) with a teardown that maps the interrupt exit code 130 to 0, and the server is an `Effect.acquireRelease` resource. Config is validated with schemas (`Config.schema`): `RELAY_MAX_CONNECTIONS` must be an integer > 0, every `RELAY_ALLOWED_ORIGINS` entry must be a valid origin. Origin matching lives in `src/origins.ts`, scheme-default ports (`:443`/`:80`) in entries are dropped before matching. Shared types live in `src/types.ts`, errors in `src/errors.ts`.
+- As built (PR review): request targets that can't be parsed as a URL get HTTP 400 instead of crashing the process. Binary frames are decoded as UTF-8 JSON like text frames. Before each send the relay checks the receiver's `bufferedAmount` plus the message size against a 1 MiB budget and terminates receivers over it. Sockets rejected with 1013 are terminated if the close handshake isn't done within 1 s. CI: the image job checks out the tag from the release job's outputs and tags the image with its version, runs in a non-cancelling `image` concurrency group and checks out with `persist-credentials: false`; `.git` is in `.dockerignore`. lint-staged runs `eslint --fix` and `prettier --write` sequentially.
+- As built: upgrades without an `Origin` header are accepted (only a present, unlisted `Origin` gets 403). The token bucket holds `RELAY_RATE_LIMIT_MESSAGES_PER_SECOND` tokens and refills at that rate; rejected messages still cost a token, so the bucket goes into debt. A message that finds the bucket empty gets `RateLimited`. Once the debt goes past 2× the limit (a burst of more than 3× the limit), the relay sends `RateLimited` and closes with 1008. A replaced socket is closed with 1000, shutdown closes sockets with 1001. These codes aren't in `RelayCloseCode`.
 
 ## Testing
 

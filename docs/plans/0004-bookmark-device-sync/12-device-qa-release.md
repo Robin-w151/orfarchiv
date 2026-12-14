@@ -2,7 +2,7 @@
 
 **Epic:** [0004 Bookmark device sync](README.md)
 **Owner:** Human
-**Status:** Todo
+**Status:** Done
 **Depends on:** 04, 05, 08, 11
 **Size:** M — manual tests on several real devices and networks plus a release; moderate effort, low risk to live systems
 
@@ -97,14 +97,18 @@ NAT traversal, iOS PWA storage, camera permissions and mobile background behavio
 
 ## Acceptance criteria
 
-- [ ] Given the test matrix, when running steps 1–9, then every step passes or has a recorded, accepted issue.
-- [ ] Given the release, when opening production settings, then sync works between two real devices.
-- [ ] The relay and STUN logs contain no room IDs, peer IDs or IP addresses.
-- [ ] Outside the sync section, no device keeps a relay connection open.
+- [x] Given the test matrix, when running steps 1–9, then every step passes or has a recorded, accepted issue.
+- [ ] Given the release, when opening production settings, then sync works between two real devices. Deferred: the production release happens separately, after this epic.
+- [x] The relay and STUN logs contain no room IDs, peer IDs or IP addresses.
+- [x] Outside the sync section, no device keeps a relay connection open.
 
 ## Technical notes
 
 - Relay deployment: story 04. STUN deployment: story 05. UI behaviour: stories 07–11.
+- From story 08: direct transport was only verified in Chromium. While running the steps, also check Firefox and Safari/WebKit: the transport becomes "Direkt" (or falls back to "Relay" cleanly), and the CSP doesn't block WebRTC. Record any failing engine as a `TODO` in [08](08-webrtc-transport.md).
+- From story 11: also check scanning the pairing QR code with the phone's own camera app (it opens settings with the pairing dialog), the in-app scanner on iOS Safari/PWA (`jsqr` path) and Android Chrome (`BarcodeDetector` path), and that production `/settings` sends `Permissions-Policy` with `camera=(self)` (`curl -sI https://orfarchiv.news/settings`).
+- Review findings (layout remarks, narrow add key modal, scroll lock on iOS after confirming a modal) were fixed in [13](13-sync-section-review-fixes.md). PR review fixes are in [14](14-pr-review-fixes.md); the frame format changed there, so re-check pairing between two devices on the latest preview before releasing.
+- As done: the device QA passed (layout remarks and issues fixed in 13 and 14). `ui` was released to `develop` as 5.0.0-next.24 (`29d3e36`, orfarchiv-ui#287). The production release is deferred and not part of this epic.
 - Release flow for `ui`: semantic-release on `develop`/`main` (see [epic 0003 story 07](../0003-sveltekit-3-migration/07-release-to-develop.md)).
 
 ## Out of scope
