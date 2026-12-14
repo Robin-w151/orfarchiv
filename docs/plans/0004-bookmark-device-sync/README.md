@@ -1,6 +1,6 @@
 # Epic 0004: Bookmark device sync
 
-**Status:** In progress
+**Status:** Done
 **Created:** 2026-10-31
 
 ## Summary
@@ -104,24 +104,24 @@ coturn in `--stun-only` mode on the VPS (`network_mode: host`, UDP 3478, logging
 
 ## Stories
 
-| #   | Story                                                           | Owner  | Size | Depends on     | Status      |
-| --- | --------------------------------------------------------------- | ------ | ---- | -------------- | ----------- |
-| 01  | [Create relay repository](01-create-relay-repo.md)              | Human  | S    | –              | Done        |
-| 02  | [Shared relay protocol](02-shared-relay-protocol.md)            | Claude | S    | –              | Done        |
-| 03  | [Relay service](03-relay-service.md)                            | Claude | M    | 01, 02         | Done        |
-| 04  | [Deploy relay on VPS](04-deploy-relay.md)                       | Human  | M    | 03             | Done        |
-| 05  | [Deploy STUN server](05-deploy-stun-server.md)                  | Human  | S    | 04             | Done        |
-| 06  | [Sync identity and crypto](06-sync-identity-crypto.md)          | Claude | S    | –              | Done        |
-| 07  | [Relay client and presence](07-relay-client-presence.md)        | Claude | M    | 02, 03, 06     | Done        |
-| 08  | [WebRTC transport with fallback](08-webrtc-transport.md)        | Claude | L    | 07             | Done        |
-| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)          | Claude | M    | 07             | Done        |
-| 10  | [Sync settings UI and link pairing](10-sync-settings-ui.md)     | Claude | M    | 04, 09         | Done        |
-| 11  | [QR code pairing](11-qr-code-pairing.md)                        | Claude | M    | 10             | Done        |
-| 12  | [Device QA and release](12-device-qa-release.md)                | Human  | M    | 04, 05, 08, 11 | In progress |
-| 13  | [Sync section review fixes](13-sync-section-review-fixes.md)    | Claude | S    | 11             | Done        |
-| 14  | [PR review fixes](14-pr-review-fixes.md)                        | Claude | M    | 13             | Done        |
-| 16  | [Separate generic peer transport](16-generic-peer-transport.md) | Claude | M    | 14             | Done        |
-| 15  | [Reconnect with Effect](15-effect-reconnect.md)                 | Claude | M    | 16             | Done        |
+| #   | Story                                                           | Owner  | Size | Depends on     | Status |
+| --- | --------------------------------------------------------------- | ------ | ---- | -------------- | ------ |
+| 01  | [Create relay repository](01-create-relay-repo.md)              | Human  | S    | –              | Done   |
+| 02  | [Shared relay protocol](02-shared-relay-protocol.md)            | Claude | S    | –              | Done   |
+| 03  | [Relay service](03-relay-service.md)                            | Claude | M    | 01, 02         | Done   |
+| 04  | [Deploy relay on VPS](04-deploy-relay.md)                       | Human  | M    | 03             | Done   |
+| 05  | [Deploy STUN server](05-deploy-stun-server.md)                  | Human  | S    | 04             | Done   |
+| 06  | [Sync identity and crypto](06-sync-identity-crypto.md)          | Claude | S    | –              | Done   |
+| 07  | [Relay client and presence](07-relay-client-presence.md)        | Claude | M    | 02, 03, 06     | Done   |
+| 08  | [WebRTC transport with fallback](08-webrtc-transport.md)        | Claude | L    | 07             | Done   |
+| 09  | [Bookmark pull protocol](09-bookmark-pull-protocol.md)          | Claude | M    | 07             | Done   |
+| 10  | [Sync settings UI and link pairing](10-sync-settings-ui.md)     | Claude | M    | 04, 09         | Done   |
+| 11  | [QR code pairing](11-qr-code-pairing.md)                        | Claude | M    | 10             | Done   |
+| 12  | [Device QA and release](12-device-qa-release.md)                | Human  | M    | 04, 05, 08, 11 | Done   |
+| 13  | [Sync section review fixes](13-sync-section-review-fixes.md)    | Claude | S    | 11             | Done   |
+| 14  | [PR review fixes](14-pr-review-fixes.md)                        | Claude | M    | 13             | Done   |
+| 16  | [Separate generic peer transport](16-generic-peer-transport.md) | Claude | M    | 14             | Done   |
+| 15  | [Reconnect with Effect](15-effect-reconnect.md)                 | Claude | M    | 16             | Done   |
 
 **Size overview:** 5×S, 10×M, 1×L. Claude: 3×S, 8×M, 1×L (12 stories). Human: 2×S, 2×M (4 stories). The largest risk is story 08 (L): WebRTC behaviour differs between browsers and NAT setups, the timing of the fallback is tricky, and it's hard to test without real devices. It stays one story because offer/answer, ICE and fallback only make sense together, and story 09 doesn't depend on it, so the feature works over the relay alone.
 
@@ -206,4 +206,4 @@ Stories 01, 02 and 06 can start right away and in parallel. Stories 08 and 09 ca
 - The relay and STUN server run in production on the VPS. `PUBLIC_SYNC_RELAY_URL` and `PUBLIC_SYNC_STUN_URL` are set on Vercel.
 - `TEST_SYNC_REQUIRED: 'true'` is set in `ui/.github/workflows/test.yaml`, and the sync specs run (not skip) against the production deployment.
 - Manual QA in story 12 passes for phone↔phone and phone↔desktop, over both direct and relay transport.
-- The feature is released to `develop` and then to production.
+- The feature is released to `develop` and then to production. Released to `develop` (`ui` 5.0.0-next.24); the production release is deferred and happens outside this epic.
