@@ -2,11 +2,13 @@
 
 ## Git
 
-- Never commit on your own — only commit when explicitly asked.
+- On a feature branch, commit and push finished work on your own.
+- On the default branches (`main`, and `develop` in submodules that use it), only commit or push when explicitly asked.
+- Never force-push, rewrite pushed history, merge or open pull requests unless explicitly asked.
 - Use the conventional commit message format. Allowed types: `chore`, `ci`, `fix`, `feat`, `test`.
 - Do not add a commit message body
 - Use the github cli `gh` when possible
-- When creating new branches note that there exist submodules: `db`, `scraper` and `ui`.
+- When creating new branches note that there exist submodules: `db`, `scraper`, `shared`, `relay` and `ui`.
   Create branches within the right submodules instead of the root git project when working on their code.
 
 ## Tooling
