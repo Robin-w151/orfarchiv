@@ -92,7 +92,7 @@ docker build -f ui/Dockerfile -t orfarchiv-ui:review .
 | T14 | Regression | Storybook at `https://robin-w151.github.io/orfarchiv/` | Loads, stories render | |
 | T15 | Regression | Bookmark sync: pair two devices on https://orfarchiv.news and sync a new bookmark | Arrives on the other device | |
 | T16 | Regression | On the VPS: db/relay/scraper containers on the latest images (relay is pinned to a version in the compose file, so raise it by hand after its first monorepo release); `curl -s https://relay.orfarchiv.news/health`; latest scrape timestamp in the UI | Relay ok; scrape timestamp current (the scraper still writes) | |
-| T17 | G4, 10 | Open https://www.orfarchiv.news and `curl -sI https://www.orfarchiv.news` | The app is reachable and behaves as recorded in story 01 step 3 | |
+| T17 | G4, 10 | Open https://www.orfarchiv.news and `curl -sI https://www.orfarchiv.news` | Redirects to https://orfarchiv.news | |
 
 #### 5. Outcome
 

@@ -53,17 +53,12 @@ What v5 brings compared to v4.15.1: semantic search with content embeddings, sev
    `ORFARCHIV_EMBEDDING_RATE_LIMIT` and `ORFARCHIV_EMBEDDING_RATE_WINDOW` are optional; copy them if Preview sets them.
    **Expected:** every variable is listed for Production. Changes apply to the next deployment, so the running v4 isn't affected.
 
-3. **Record how `www` behaves today**
-   `www.orfarchiv.news` must keep working through the release and the migration.
+3. **Check the `www` redirect**
+   `www.orfarchiv.news` redirects to `https://orfarchiv.news` and must keep doing so through the release and the migration.
    ```sh
    curl -sI https://www.orfarchiv.news | grep -i -e '^HTTP' -e '^location'
-   curl -sI http://www.orfarchiv.news | grep -i -e '^HTTP' -e '^location'
    ```
-   Write down the result for stories 10 and 11. Then:
-   - **3xx to `https://orfarchiv.news/`:** nothing to do.
-   - **200 (serves the app itself):** bookmark sync would fail there, because the relay refuses unknown origins. On the VPS, add `https://www.orfarchiv.news` to `RELAY_ALLOWED_ORIGINS` of `orfarchiv-relay` in `<compose-dir>` and run `docker compose up -d orfarchiv-relay`. Don't add a redirect instead: bookmarks are stored per origin, so users of `www` would lose sight of theirs.
-   - **Error:** www doesn't work today. Add it under `Vercel → Settings → Domains` as a redirect to `orfarchiv.news`, with the DNS record Vercel shows.
-   - `<compose-dir>`: the directory of the VPS compose file, as in epic 0001.
+   **Expected:** a 3xx status with `location: https://orfarchiv.news/`.
 
 4. **Note the rollback target**
    `Vercel → Deployments`, filter by Production. Copy the URL of the current v4.15.1 deployment.
@@ -99,7 +94,7 @@ What v5 brings compared to v4.15.1: semantic search with content embeddings, sev
    | R6 | Same phone: bookmarks and settings | All bookmarks from v4 are still there; sources and appearance unchanged | |
    | R7 | Pair two devices under Synchronisierung and pull bookmarks | Bookmarks arrive | |
    | R8 | `curl -sI https://orfarchiv.news/settings \| grep -i permissions-policy` | Contains `camera=(self)` | |
-   | R9 | Open https://www.orfarchiv.news | Same behavior as in step 3; if it serves the app, R7 works there too | |
+   | R9 | Open https://www.orfarchiv.news | Redirects to https://orfarchiv.news | |
 
 8. **Bring the release commit back to develop**
    ```sh
@@ -163,7 +158,7 @@ git -C ui fetch origin && git -C ui rev-parse origin/main origin/develop   # two
 
 #### Hand back to Claude
 
-- The results of R1–R9, and the `www` result from step 3.
+- The results of R1–R9.
 - The list of branches to port later (step 12).
 
 #### Troubleshooting
@@ -172,13 +167,12 @@ git -C ui fetch origin && git -C ui rev-parse origin/main origin/develop   # two
 - **v5.0.0 is released but Vercel doesn't build** → `scripts/trigger-new-build.js` only builds `chore(release):` commits. Check that the release commit is the tip of `main`, then redeploy it from the dashboard.
 - **The Vercel build fails with an env validation error** → a variable from step 2 is missing or has an invalid value.
 - **Semantic search returns an error or only title matches** → `ORFARCHIV_EMBEDDING_*` or `ORFARCHIV_SEMANTIC_CONTENT_ENABLED` is missing for Production.
-- **Sync shows no devices on one domain** → that origin isn't in `RELAY_ALLOWED_ORIGINS` (step 3).
 
 ## Acceptance criteria
 
 - [ ] Given https://orfarchiv.news, when opening Einstellungen → Info, then it shows version 5.0.0 or a later 5.0.x, and R1–R9 pass.
 - [ ] Given a phone with the v4 PWA, when it is updated to v5, then all bookmarks and settings are kept.
-- [ ] Given `www.orfarchiv.news`, when opening it, then the app is reachable (directly or by redirect), and the behavior is written down.
+- [ ] Given `www.orfarchiv.news`, when opening it, then it redirects to `https://orfarchiv.news`.
 - [ ] Given ui, when comparing branches, then `main` and `develop` point to the same commit.
 - [ ] Given the five sub-repos, when listing open PRs, then no Dependabot PRs are open.
 - [ ] Given the root repo, when running `git submodule status`, then each submodule points to its repo's current `main`.

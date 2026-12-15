@@ -12,7 +12,7 @@ ORF Archiv is spread over six GitHub repositories: the root `orfarchiv` repo, pl
 - **G1 One repo.** `db`, `relay`, `scraper`, `shared` and `ui` are folders of `Robin-w151/orfarchiv`, with no `.gitmodules` and no gitlinks. `git log -- ui/` shows the commits from before the migration. Old release tags exist in changesets' format (`ui@5.0.0`, `db@1.9.0`, …). The five old repos are archived.
 - **G2 One workspace.** `pnpm install` at the root installs everything. `pnpm lint`, `pnpm test`, `pnpm build` and `pnpm check` at the root pass. `shared` is the workspace package `@orfarchiv/shared`, so a change to it is used by every consumer at once, with no bump commit.
 - **G3 One pipeline.** PRs into `develop` and `main` run the checks for the packages they touch. Packages are versioned with changesets: a Version Packages PR on `develop` bumps versions and changelogs, and promoting `develop` to `main` tags `<pkg>@<version>`, creates GitHub releases and publishes `ghcr.io/robin-w151/orfarchiv-{db,relay,scraper}` from the monorepo. A change in `shared` bumps its consumers.
-- **G4 Vercel from the monorepo.** The existing Vercel project builds `ui/` from `Robin-w151/orfarchiv`: production on ui releases merged to `main`, `develop.orfarchiv.news` on develop pushes that touch `ui/` or `shared/`, and a preview per PR. `www.orfarchiv.news` keeps working. Playwright keeps running against every Vercel deployment.
+- **G4 Vercel from the monorepo.** The existing Vercel project builds `ui/` from `Robin-w151/orfarchiv`: production on ui releases merged to `main`, `develop.orfarchiv.news` on develop pushes that touch `ui/` or `shared/`, and a preview per PR. `www.orfarchiv.news` keeps redirecting to `orfarchiv.news`. Playwright keeps running against every Vercel deployment.
 
 ## Non-goals
 
@@ -114,7 +114,6 @@ flowchart TD
 - **Changesets details (07).** Two things need verifying: that a `shared`-only changeset bumps consumers with `workspace:^` (fallback: list the consumers in the changeset), and that `changeset publish` tags private packages. The Version Packages PR needs a PAT/App token (`CHANGESETS_TOKEN`), because PRs opened with `GITHUB_TOKEN` don't trigger CI. Releasing is no longer automatic: a forgotten changeset means the change waits for the next release (mitigated by the CI warning).
 - **ghcr package access (09).** The existing `orfarchiv-db`, `orfarchiv-relay` and `orfarchiv-scraper` packages belong to their old repos. Pushes from the monorepo fail until the package settings grant `orfarchiv` write access.
 - **Freeze window (01 → 10).** Until story 10, Vercel still deploys from the old `orfarchiv-ui` repo, so production hotfixes go there and must be ported with `port-branch.sh`. Keep the window short.
-- **`www.orfarchiv.news` must keep working** (user decision). How it behaves today (redirect or its own copy of the app) is recorded in story 01 and checked again in stories 10 and 11. If it serves the app itself, its origin must be added to the relay's `RELAY_ALLOWED_ORIGINS`, or sync fails there.
 - **ui v5 release (01).** Installed v4 PWAs talk to the v5 API until they update, and the article content API changed. Production also needs env vars that v4 didn't use. Story 01 checks both and has a rollback to v4.15.1.
 - **Relay origin allow-list (10).** The relay accepts preview origins by the Vercel project's hostname pattern. Keeping the existing project keeps the pattern valid; renaming it would break sync on previews and the sync e2e tests.
 - **Epic 0005** (planned) is built after this epic (user decision), and its plan must be adjusted first, because it assumes separate repos: `feat/mcp-server` is branched in the root repo instead of the `ui` submodule, `npm` commands become `pnpm --filter ui …`, the release is a changeset instead of a `5.0.0-next.N` prerelease, and the submodule bump goes away. This is a follow-up and isn't changed here.
@@ -122,6 +121,7 @@ flowchart TD
 ## Assumptions
 
 - History is kept (user decision). Branch model: `develop` (default) + `main` (user decision). Versioning with changesets and no more ui `next` prereleases (user decision). Vercel stays the UI host (user decision). `relay` is part of the monorepo (user decision).
+- `www.orfarchiv.news` redirects to `https://orfarchiv.news` today (confirmed by the user) and must keep doing so. Stories 01, 10 and 11 check it.
 - ui v5 is released to production on Vercel before the import (user decision, story 01), so the monorepo starts with `main` == `develop`.
 - Image names and tags for db/relay/scraper stay `ghcr.io/robin-w151/orfarchiv-<pkg>:<version>` / `latest`, so the hand-managed VPS compose file doesn't change.
 - Node stays at 24.x. pnpm is pinned via `packageManager` (current stable major at implementation time).
