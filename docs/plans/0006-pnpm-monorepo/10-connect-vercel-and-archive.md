@@ -57,8 +57,8 @@ Changing the Vercel project's Git connection and archiving repos are dashboard a
 
 5. **Keep `develop.orfarchiv.news` on the develop branch**
    Don't rename the Vercel project: the relay on the VPS only accepts preview origins matching `https://orfarchiv-*-robins-projects-bb10f956.vercel.app` (`RELAY_ALLOWED_ORIGINS`).
-   `Settings → Domains → develop.orfarchiv.news → Edit → Git Branch: develop`. Check `orfarchiv.news` (and `www`, if used) still point to Production.
-   **Expected:** both domains listed as Valid Configuration.
+   `Settings → Domains → develop.orfarchiv.news → Edit → Git Branch: develop`. Check that `orfarchiv.news` and `www.orfarchiv.news` still point to Production (or that `www` still redirects to `orfarchiv.news`, as recorded in story 01 step 3).
+   **Expected:** all three domains listed as Valid Configuration.
 
 6. **First deployments**
    Push a small ui change to `develop` (e.g. via a PR with a changeset), and open a PR touching `ui/`.
@@ -86,9 +86,10 @@ Changing the Vercel project's Git connection and archiving repos are dashboard a
 ```sh
 gh api repos/Robin-w151/orfarchiv/deployments --jq '.[0:3][] | .environment + " " + .ref'
 for r in db relay scraper shared ui; do gh api repos/Robin-w151/orfarchiv-$r --jq '.name + " archived=" + (.archived|tostring)'; done
-curl -s https://orfarchiv.news >/dev/null && echo prod-ok
+curl -sf https://orfarchiv.news >/dev/null && echo prod-ok
+curl -sfL https://www.orfarchiv.news >/dev/null && echo www-ok
 ```
-**Expected:** recent `Production`/`Preview` deployments on `orfarchiv`; five `archived=true`; `prod-ok`.
+**Expected:** recent `Production`/`Preview` deployments on `orfarchiv`; five `archived=true`; `prod-ok`; `www-ok`.
 
 #### Rollback
 
@@ -98,7 +99,6 @@ curl -s https://orfarchiv.news >/dev/null && echo prod-ok
 #### Hand back to Claude
 
 - Links to the first preview, develop and production deployments (or their build logs if they failed).
-- Whether `www.orfarchiv.news` exists (for the epic notes).
 
 #### Troubleshooting
 
@@ -113,6 +113,7 @@ curl -s https://orfarchiv.news >/dev/null && echo prod-ok
 - [ ] Given a PR touching `ui/`, then Vercel deploys a preview from the monorepo and `test.yaml` passes against it.
 - [ ] Given a push to `develop` touching `ui/` or `shared/`, then develop.orfarchiv.news is updated. Given one touching only other packages, then Vercel skips the build.
 - [ ] Given a ui release merged to `main`, then production is deployed with the new version.
+- [ ] Given `www.orfarchiv.news`, then it behaves as recorded in story 01.
 - [ ] Given the five old repos, then they are archived with a "Moved" note, and Vercel no longer has access to `orfarchiv-ui`.
 
 ## Technical notes

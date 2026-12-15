@@ -18,7 +18,7 @@ Write and run a repeatable import script that produces a branch `chore/monorepo`
 2. Remove the submodules: `git submodule deinit -f --all`, `git rm db relay scraper shared ui`, delete `.gitmodules`, commit `chore: remove submodules`.
 3. For each `<pkg>` in `db relay scraper shared ui`:
    - fresh `git clone` of `https://github.com/Robin-w151/orfarchiv-<pkg>.git` into a scratch dir (filter-repo requires a fresh clone),
-   - `git filter-repo --to-subdirectory-filter <pkg> --tag-rename 'v:<pkg>@' --refs main` (plus `develop` for ui only if story 01 did not release v5),
+   - `git filter-repo --to-subdirectory-filter <pkg> --tag-rename 'v:<pkg>@' --refs main` (after story 01, ui's `main` and `develop` are identical),
    - in the root: `git fetch <scratch> main --tags`, `git merge --allow-unrelated-histories --no-ff FETCH_HEAD -m "chore: import <pkg> history"`.
 4. Remove the nested `shared` submodules from the imported trees: `git rm --cached db/src/shared/common relay/src/shared/common scraper/src/shared/common ui/src/lib/shared/common`, delete `db/.gitmodules`, `relay/.gitmodules`, `scraper/.gitmodules`, `ui/.gitmodules`, commit `chore: remove nested shared submodules`. The code then fails to resolve `#common/*` until story 03; that is expected on this branch.
 5. Move each package's `.github/` aside: delete `<pkg>/.github/` (workflows and Dependabot are rebuilt at the root in stories 06/07; the old files stay in history for reference).
@@ -30,7 +30,7 @@ Tags are **not** pushed in this story. Story 09 pushes them together with the me
 ## Acceptance criteria
 
 - [ ] Given the branch `chore/monorepo`, when running `git ls-files -s | awk '$1 == "160000"'`, then nothing is printed (no gitlinks), and `.gitmodules` doesn't exist anywhere.
-- [ ] Given the branch, when running `git log --oneline -- ui/ | wc -l`, then the count is at least the number of commits on ui `main` (≥ 1072 if v5 was released). The same holds for db (≥ 310), relay (≥ 4), scraper (≥ 393) and shared (≥ 9).
+- [ ] Given the branch, when running `git log --oneline -- ui/ | wc -l`, then the count is at least the number of commits on ui `main` (≥ 1072). The same holds for db (≥ 310), relay (≥ 4), scraper (≥ 393) and shared (≥ 9).
 - [ ] Given the local tags, when running `git tag -l 'ui@*' | wc -l` (and `db@*`, `relay@*`, `scraper@*`), then the counts match the source repos (475, 136, 1, 170 on 2026-12-15, plus any releases since), and no unprefixed `v*` tag was created. The format `<pkg>@<version>` is the one changesets uses for new releases (story 07).
 - [ ] Given `git blame ui/src/lib/backend/trpc/router.ts`, then lines show their original pre-migration commits.
 - [ ] Given the tree at `chore/monorepo`, when diffing each folder against the matching source repo's `main` tree (`git diff --stat <src-main> -- ` after filter), then the only differences are the removed `.github/`, `.gitmodules` and nested `src/**/shared/common` gitlinks.

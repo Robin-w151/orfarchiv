@@ -12,7 +12,7 @@ ORF Archiv is spread over six GitHub repositories: the root `orfarchiv` repo, pl
 - **G1 One repo.** `db`, `relay`, `scraper`, `shared` and `ui` are folders of `Robin-w151/orfarchiv`, with no `.gitmodules` and no gitlinks. `git log -- ui/` shows the commits from before the migration. Old release tags exist in changesets' format (`ui@5.0.0`, `db@1.9.0`, …). The five old repos are archived.
 - **G2 One workspace.** `pnpm install` at the root installs everything. `pnpm lint`, `pnpm test`, `pnpm build` and `pnpm check` at the root pass. `shared` is the workspace package `@orfarchiv/shared`, so a change to it is used by every consumer at once, with no bump commit.
 - **G3 One pipeline.** PRs into `develop` and `main` run the checks for the packages they touch. Packages are versioned with changesets: a Version Packages PR on `develop` bumps versions and changelogs, and promoting `develop` to `main` tags `<pkg>@<version>`, creates GitHub releases and publishes `ghcr.io/robin-w151/orfarchiv-{db,relay,scraper}` from the monorepo. A change in `shared` bumps its consumers.
-- **G4 Vercel from the monorepo.** The existing Vercel project builds `ui/` from `Robin-w151/orfarchiv`: production on ui releases merged to `main`, `develop.orfarchiv.news` on develop pushes that touch `ui/` or `shared/`, and a preview per PR. Playwright keeps running against every Vercel deployment.
+- **G4 Vercel from the monorepo.** The existing Vercel project builds `ui/` from `Robin-w151/orfarchiv`: production on ui releases merged to `main`, `develop.orfarchiv.news` on develop pushes that touch `ui/` or `shared/`, and a preview per PR. `www.orfarchiv.news` keeps working. Playwright keeps running against every Vercel deployment.
 
 ## Non-goals
 
@@ -41,7 +41,7 @@ All packages use npm 11 (`packageManager: npm@11.11.0`) with their own `package-
 
 ## Proposed approach
 
-**1. Freeze and import with history (01, 02).** Ship ui v5 to production on Vercel first so that `main` equals `develop` in every repo. Then rewrite each repo into its folder with `git filter-repo --to-subdirectory-filter <pkg> --tag-rename 'v:<pkg>@'`, and merge it into the root with `--allow-unrelated-histories`, replacing the submodule gitlinks. filter-repo is deterministic, so in-flight branches (none as of 2026-12-15) and hotfixes made during the freeze can be rewritten the same way later and still share history with the import.
+**1. Freeze and import with history (01, 02).** First ship ui v5 to production on Vercel (user decision; story 01 has the release runbook), so that `main` equals `develop` in ui and the new app version is proven before the repo changes. Then rewrite each repo into its folder with `git filter-repo --to-subdirectory-filter <pkg> --tag-rename 'v:<pkg>@'`, and merge it into the root with `--allow-unrelated-histories`, replacing the submodule gitlinks. filter-repo is deterministic, so in-flight branches (none as of 2026-12-15) and hotfixes made during the freeze can be rewritten the same way later and still share history with the import.
 
 **2. Layout: keep the folders.** `db/`, `relay/`, `scraper/`, `shared/` and `ui/` stay where they are, so links in `docs/plans/`, `.vscode`, the devcontainer and muscle memory keep working. (Alternative `apps/` + `packages/`: more conventional, but it moves every path for no functional gain.)
 
@@ -59,7 +59,7 @@ All packages use npm 11 (`packageManager: npm@11.11.0`) with their own `package-
 
 | # | Story | Owner | Size | Depends on | Status |
 |---|-------|-------|------|------------|--------|
-| 01 | [Freeze the sub-repos](01-freeze-sub-repos.md) | Human | S | – | Todo |
+| 01 | [Release ui v5 and freeze the sub-repos](01-release-v5-and-freeze.md) | Human | M | – | Todo |
 | 02 | [Import repo histories](02-import-repo-histories.md) | Claude | M | 01 | Todo |
 | 03 | [pnpm workspace and shared package](03-pnpm-workspace.md) | Claude | L | 02 | Todo |
 | 04 | [Root dev tooling](04-root-dev-tooling.md) | Claude | S | 03 | Todo |
@@ -71,13 +71,13 @@ All packages use npm 11 (`packageManager: npm@11.11.0`) with their own `package-
 | 10 | [Connect Vercel to the monorepo and archive](10-connect-vercel-and-archive.md) | Human | M | 09 | Todo |
 | 11 | [Final review and test](11-final-review-and-test.md) | Human | M | 10 | Todo |
 
-**Size overview:** 2×S, 8×M, 1×L (11 stories) — Claude: 1×S, 5×M, 1×L; Human: 1×S, 3×M. Largest risks: **03** (pnpm's strict `node_modules` can surface undeclared dependencies in SvelteKit/Storybook/Vite), **08/10** (Vercel's monorepo build with pnpm and files outside the root directory can only be fully verified on Vercel), **09** (merging must keep the imported history, and ghcr package access has to be moved).
+**Size overview:** 1×S, 9×M, 1×L (11 stories) — Claude: 1×S, 5×M, 1×L; Human: 4×M. Largest risks: **01** (a large production release with a breaking API change), **03** (pnpm's strict `node_modules` can surface undeclared dependencies in SvelteKit/Storybook/Vite), **08/10** (Vercel's monorepo build with pnpm and files outside the root directory can only be fully verified on Vercel), **09** (merging must keep the imported history, and ghcr package access has to be moved).
 
 ## Story order
 
 ```mermaid
 flowchart TD
-  S01["01 Freeze the sub-repos - S"] --> S02["02 Import repo histories - M"]
+  S01["01 Release ui v5 and freeze the sub-repos - M"] --> S02["02 Import repo histories - M"]
   S02 --> S03["03 pnpm workspace and shared package - L"]
   S03 --> S04["04 Root dev tooling - S"]
   S03 --> S05["05 Docker images from the workspace - M"]
@@ -93,7 +93,7 @@ flowchart TD
   classDef human fill:#fff4e5,stroke:#d18a00
   class S02,S03,S04,S05,S06,S07,S08 claude
   class S01,S09,S10,S11 human
-  click S01 "./01-freeze-sub-repos.md"
+  click S01 "./01-release-v5-and-freeze.md"
   click S02 "./02-import-repo-histories.md"
   click S03 "./03-pnpm-workspace.md"
   click S04 "./04-root-dev-tooling.md"
@@ -114,14 +114,15 @@ flowchart TD
 - **Changesets details (07).** Two things need verifying: that a `shared`-only changeset bumps consumers with `workspace:^` (fallback: list the consumers in the changeset), and that `changeset publish` tags private packages. The Version Packages PR needs a PAT/App token (`CHANGESETS_TOKEN`), because PRs opened with `GITHUB_TOKEN` don't trigger CI. Releasing is no longer automatic: a forgotten changeset means the change waits for the next release (mitigated by the CI warning).
 - **ghcr package access (09).** The existing `orfarchiv-db`, `orfarchiv-relay` and `orfarchiv-scraper` packages belong to their old repos. Pushes from the monorepo fail until the package settings grant `orfarchiv` write access.
 - **Freeze window (01 → 10).** Until story 10, Vercel still deploys from the old `orfarchiv-ui` repo, so production hotfixes go there and must be ported with `port-branch.sh`. Keep the window short.
-- **TODO: confirm `www.orfarchiv.news`** domain setup in Vercel (story 10 checks the domains anyway).
+- **`www.orfarchiv.news` must keep working** (user decision). How it behaves today (redirect or its own copy of the app) is recorded in story 01 and checked again in stories 10 and 11. If it serves the app itself, its origin must be added to the relay's `RELAY_ALLOWED_ORIGINS`, or sync fails there.
+- **ui v5 release (01).** Installed v4 PWAs talk to the v5 API until they update, and the article content API changed. Production also needs env vars that v4 didn't use. Story 01 checks both and has a rollback to v4.15.1.
 - **Relay origin allow-list (10).** The relay accepts preview origins by the Vercel project's hostname pattern. Keeping the existing project keeps the pattern valid; renaming it would break sync on previews and the sync e2e tests.
-- **Epic 0005** (planned) assumes separate repos. Whichever of the two is built second has to be adjusted. This is a follow-up and isn't changed here.
+- **Epic 0005** (planned) is built after this epic (user decision), and its plan must be adjusted first, because it assumes separate repos: `feat/mcp-server` is branched in the root repo instead of the `ui` submodule, `npm` commands become `pnpm --filter ui …`, the release is a changeset instead of a `5.0.0-next.N` prerelease, and the submodule bump goes away. This is a follow-up and isn't changed here.
 
 ## Assumptions
 
 - History is kept (user decision). Branch model: `develop` (default) + `main` (user decision). Versioning with changesets and no more ui `next` prereleases (user decision). Vercel stays the UI host (user decision). `relay` is part of the monorepo (user decision).
-- ui v5 is released to production on Vercel before the import (story 01), so the monorepo starts with `main` == `develop`.
+- ui v5 is released to production on Vercel before the import (user decision, story 01), so the monorepo starts with `main` == `develop`.
 - Image names and tags for db/relay/scraper stay `ghcr.io/robin-w151/orfarchiv-<pkg>:<version>` / `latest`, so the hand-managed VPS compose file doesn't change.
 - Node stays at 24.x. pnpm is pinned via `packageManager` (current stable major at implementation time).
 - Aikido safe-chain supports pnpm (`aikido-pnpm`). TODO: verify in story 03; otherwise use plain pnpm with its `minimumReleaseAge` setting as the supply-chain guard.
