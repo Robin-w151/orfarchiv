@@ -38,8 +38,8 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
   }
   ```
 - Root scripts: `changeset` → `changeset`, `version-packages` → `changeset version && pnpm install --lockfile-only`, `release` → `changeset publish`.
-- **shared → consumers:** `@orfarchiv/shared` is versioned (private, starting at its current `1.0.0`), and consumers depend on it with `workspace:^` (story 03). A changeset that bumps only `shared` must also produce patch bumps for db, scraper and ui. First verify this with `pnpm changeset status --verbose` on a scratch changeset. If changesets doesn't bump dependents for `workspace:^`, fall back to a documented rule: shared changesets list the affected consumers explicitly. Optionally enforce it with a check in story 06's changeset job.
-- Delete the `.releaserc.json` files and the semantic-release devDependencies in db, scraper and ui.
+- **shared → consumers:** `@orfarchiv/shared` is versioned (private, starting at its current `1.0.0`), and consumers depend on it with `workspace:^` (story 03). A changeset that bumps only `shared` must also produce patch bumps for db, relay, scraper and ui. First verify this with `pnpm changeset status --verbose` on a scratch changeset. If changesets doesn't bump dependents for `workspace:^`, fall back to a documented rule: shared changesets list the affected consumers explicitly. Optionally enforce it with a check in story 06's changeset job.
+- Delete the `.releaserc.json` files and the semantic-release devDependencies in db, relay, scraper and ui, and the `conventional-changelog-*` overrides in `pnpm-workspace.yaml`.
 - Root `README.md`: a short "Releasing" section covering steps 1–4 above, plus "redeploy without code change = a patch changeset with summary `Redeploy`" (replaces `ci(redeploy)`).
 
 **Workflow `.github/workflows/release.yaml`**
@@ -47,9 +47,9 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
 - `on: push` to `develop` and `main`. `concurrency: release-${{ github.ref }}`.
 - Job `version` (develop only): `changesets/action` with `version: pnpm version-packages`, `title: "chore: version packages"`, `commit: "chore: version packages"`, `commitMode: github-api` (verified commits without the SSH signing key), `GITHUB_TOKEN: ${{ secrets.CHANGESETS_TOKEN }}`. A PR opened with the default `GITHUB_TOKEN` wouldn't trigger `ci.yaml`, so the required `ci-ok` check would never run. `CHANGESETS_TOKEN` is a fine-grained PAT or GitHub App token with contents + pull-requests write (story 09).
 - Job `publish` (main only): `changesets/action` with `publish: pnpm release` and `createGithubReleases: true`. It outputs `published` and `publishedPackages` (JSON `[{ name, version }]`).
-- **Job `image`** (main only, matrix over `publishedPackages` filtered to `db` and `scraper`; ui is deployed by Vercel and gets no image, as today): check out the tag `<pkg>@<version>`, then buildx multi-arch (`linux/amd64,linux/arm64`) with the story 05 Dockerfile and context `.`, and push `ghcr.io/robin-w151/orfarchiv-<pkg>:<version>` and `:latest`. Build args: `VERSION`, `APP_COMMIT_HASH` (short SHA of the tag). `permissions: packages: write`, GHA cache.
+- **Job `image`** (main only, matrix over `publishedPackages` filtered to `db`, `relay` and `scraper`; ui is deployed by Vercel and gets no image, as today): check out the tag `<pkg>@<version>`, then buildx multi-arch (`linux/amd64,linux/arm64`) with the story 05 Dockerfile and context `.`, and push `ghcr.io/robin-w151/orfarchiv-<pkg>:<version>` and `:latest`. Build args: `VERSION`, `APP_COMMIT_HASH` (short SHA of the tag). `permissions: packages: write`, GHA cache.
 
-**Workflow `.github/workflows/images.yaml`**: `workflow_dispatch` with inputs `package` (`db`/`scraper`) and `tag` (e.g. `db@1.9.0`). It (re)builds and pushes the image for an existing tag, e.g. after a base-image security fix.
+**Workflow `.github/workflows/images.yaml`**: `workflow_dispatch` with inputs `package` (`db`/`relay`/`scraper`) and `tag` (e.g. `db@1.9.0`). It (re)builds and pushes the image for an existing tag, e.g. after a base-image security fix.
 
 **Dependabot.** Its monthly group PR has no changeset. When merging it, add one patch changeset for the packages whose dependencies changed (or ask Claude to). Automating this is out of scope.
 
@@ -58,7 +58,7 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
 ## Acceptance criteria
 
 - [ ] Given a PR into `develop` with a changeset `db: patch`, when it is merged, then a "chore: version packages" PR against `develop` exists. It bumps `db/package.json` to `1.9.1`, adds `db/CHANGELOG.md` with a PR link, has a verified commit, and `ci-ok` runs on it.
-- [ ] Given a changeset bumping only `@orfarchiv/shared`, then the Version Packages PR also bumps db, scraper and ui by patch (or the fallback rule is documented and checked).
+- [ ] Given a changeset bumping only `@orfarchiv/shared`, then the Version Packages PR also bumps db, relay, scraper and ui by patch (or the fallback rule is documented and checked).
 - [ ] Given the Version Packages PR merged and `develop` merged to `main`, then tags `db@1.9.1` (and `@orfarchiv/shared@<v>` if bumped) exist, a GitHub release "db@1.9.1" with the changelog entry exists, and `ghcr.io/robin-w151/orfarchiv-db:1.9.1` plus `:latest` are pushed for amd64 and arm64. Packages without version changes get no tag and no image.
 - [ ] Given a push to `main` with no new versions, then `publish` does nothing and no image job runs.
 - [ ] Given `images.yaml` dispatched with `package=db`, `tag=db@1.9.0`, then `ghcr.io/robin-w151/orfarchiv-db:1.9.0` is rebuilt and pushed (without moving `latest` if a newer version exists).
@@ -79,4 +79,4 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
 
 ## Out of scope
 
-- Deploying db/scraper images (still done by hand in the VPS compose file). Vercel build rules (story 08). Automatic changesets for Dependabot PRs.
+- Deploying db/relay/scraper images (still done by hand in the VPS compose file). Vercel build rules (story 08). Automatic changesets for Dependabot PRs.

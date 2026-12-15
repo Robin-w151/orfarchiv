@@ -19,7 +19,7 @@ Repo settings, secrets and ghcr package permissions can only be done by the owne
 #### Prerequisites
 
 - [ ] Stories 02–08 done on branch `chore/monorepo`, PR open against `main`, all CI checks green.
-- [ ] Admin on `Robin-w151/orfarchiv` and the four old repos. `gh` logged in.
+- [ ] Admin on `Robin-w151/orfarchiv` and the five old repos. `gh` logged in.
 - [ ] The local clone where story 02 created the prefixed tags (or rerun `import-history.sh`, which recreates them deterministically).
 
 #### Steps
@@ -42,9 +42,9 @@ Repo settings, secrets and ghcr package permissions can only be done by the owne
    **Expected:** the secret is listed. The old `SSH_SIGNING_KEY*`/`GIT_NAME`/`GIT_EMAIL` secrets are **not** needed (changesets commits through the GitHub API, which makes verified commits).
 
 3. **Give the repo access to the existing ghcr packages**
-   For `orfarchiv-db` and `orfarchiv-scraper`: `https://github.com/users/Robin-w151/packages/container/<package>/settings` → `Manage Actions access → Add Repository → orfarchiv → Role: Write`.
+   For `orfarchiv-db`, `orfarchiv-relay` and `orfarchiv-scraper`: `https://github.com/users/Robin-w151/packages/container/<package>/settings` → `Manage Actions access → Add Repository → orfarchiv → Role: Write`.
    Docs: https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility
-   **Expected:** `orfarchiv` listed with role Write on both packages.
+   **Expected:** `orfarchiv` listed with role Write on all three packages. Their visibility doesn't change (`orfarchiv-relay` is public, so the VPS pulls it without login).
 
 4. **Enable Pages for Storybook**
    `orfarchiv → Settings → Pages → Build and deployment → Source: GitHub Actions`.
@@ -53,11 +53,11 @@ Repo settings, secrets and ghcr package permissions can only be done by the owne
    They link the imported history to the old releases, and stop `changeset publish` from re-tagging the current versions.
    ```sh
    cd <MONOREPO_CLONE>
-   git push origin 'refs/tags/db@*' 'refs/tags/scraper@*' 'refs/tags/ui@*'
-   git ls-remote --tags origin | grep -c -e 'tags/db@' -e 'tags/scraper@' -e 'tags/ui@'
+   git push origin 'refs/tags/db@*' 'refs/tags/relay@*' 'refs/tags/scraper@*' 'refs/tags/ui@*'
+   git ls-remote --tags origin | grep -c -e 'tags/db@' -e 'tags/relay@' -e 'tags/scraper@' -e 'tags/ui@'
    ```
    - `<MONOREPO_CLONE>`: the clone with branch `chore/monorepo` and the tags from story 02.
-   **Expected:** the count is 779 (136 + 170 + 473, or the counts from story 02 if they differ).
+   **Expected:** the count is 782 (136 db + 1 relay + 170 scraper + 475 ui, or the counts from story 02 if they differ).
 
 6. **Merge the PR with a merge commit**
    In the PR, choose **Create a merge commit** (not "Squash and merge", not "Rebase and merge", because both would drop the imported history). If the repo only allows squash: `Settings → General → Pull Requests → Allow merge commits` first.
@@ -79,7 +79,7 @@ Repo settings, secrets and ghcr package permissions can only be done by the owne
     **Expected:** a "chore: version packages" PR against `develop` appears with a verified commit and a running `ci-ok`. Merge it, then merge `develop` → `main`. The release workflow creates the tag `scraper@<next>` and a GitHub release, and pushes the image `orfarchiv-scraper:<next>`.
 
 10. **Port in-flight branches**
-    For each branch from story 01's list:
+    For each branch from story 01's list (skip this step if it's empty):
     ```sh
     docs/plans/0006-pnpm-monorepo/scripts/port-branch.sh <REPO> <BRANCH>
     git push origin <BRANCH>

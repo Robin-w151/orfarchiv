@@ -19,7 +19,7 @@ Vercel stays the host. Today the Vercel project builds the `orfarchiv-ui` repo f
 - `ui/vercel.json` gets `"installCommand": "pnpm install --frozen-lockfile"` and keeps `"buildCommand"` default (`pnpm run build` inside `ui/`). Vercel runs the install command from the Root Directory, and pnpm finds the workspace root (`pnpm-workspace.yaml`) one level up. It installs the whole workspace, including `@orfarchiv/shared`. Verify this with `vercel build` locally (see Testing). If it doesn't work, use `"installCommand": "cd .. && pnpm install --frozen-lockfile --filter ui..."`.
 - The pnpm version must match `packageManager` in the root `package.json`. Vercel uses it when the project env var `ENABLE_EXPERIMENTAL_COREPACK=1` is set (story 10 sets it). Document this in `ui/README.md`.
 - `@orfarchiv/shared` lives outside `ui/`. The Vercel setting "Include files outside the Root Directory in the Build Step" must be on (default for new projects, checked in story 10).
-- Keep everything else in `ui/vercel.json` (security headers, `/api/vitals` rewrite) unchanged.
+- Keep everything else in `ui/vercel.json` (security headers, `/api/vitals` rewrite) unchanged. The env vars in the Vercel project (e.g. `PUBLIC_SYNC_RELAY_URL`, `PUBLIC_SYNC_STUN_URL`) stay as they are.
 
 **2. Ignored build step**
 
@@ -50,7 +50,7 @@ Replace `ui/scripts/trigger-new-build.js` (exit 0 = skip, exit 1 = build) with `
 
 - [ ] Given a clean clone, when running `npx vercel@latest build` in `ui/` with project settings Root Directory `ui` (via `vercel pull` into a scratch project or a local `.vercel/project.json`), then the build succeeds with adapter-vercel and `@orfarchiv/shared` is bundled.
 - [ ] Given `vercel-ignore-build.js` with `VERCEL_GIT_COMMIT_REF=main` and a commit that changes `ui/package.json` version, then it exits 1 (build). With a merge that only changes `db/`, it exits 0 (skip).
-- [ ] Given `VERCEL_GIT_COMMIT_REF=develop` and a commit changing only `shared/src/…`, then it exits 1. With a commit changing only `scraper/`, `docs/` or `.github/`, it exits 0.
+- [ ] Given `VERCEL_GIT_COMMIT_REF=develop` and a commit changing only `shared/src/…`, then it exits 1. With a commit changing only `relay/`, `scraper/`, `docs/` or `.github/`, it exits 0.
 - [ ] Given a repository where `HEAD^1` doesn't exist (shallow clone of depth 1), then it exits 1.
 - [ ] Given a production build, then Einstellungen → Info shows the ui version and (in dev mode) the commit hash from `VERCEL_GIT_COMMIT_SHA`.
 - [ ] `ui/scripts/trigger-new-build.js` is deleted, and `git grep trigger-new-build` returns nothing.

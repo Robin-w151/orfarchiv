@@ -4,7 +4,7 @@
 **Owner:** Human
 **Status:** Todo
 **Depends on:** 09
-**Size:** M — a handful of Vercel settings and four archive actions; changing the project's Git repo affects production deploys, but the running deployment is untouched
+**Size:** M — a handful of Vercel settings and five archive actions; changing the project's Git repo affects production deploys, but the running deployment is untouched
 
 ## User story
 
@@ -56,6 +56,7 @@ Changing the Vercel project's Git connection and archiving repos are dashboard a
    **Expected:** the project shows `Robin-w151/orfarchiv`. Production still serves the last deployment from the old repo.
 
 5. **Keep `develop.orfarchiv.news` on the develop branch**
+   Don't rename the Vercel project: the relay on the VPS only accepts preview origins matching `https://orfarchiv-*-robins-projects-bb10f956.vercel.app` (`RELAY_ALLOWED_ORIGINS`).
    `Settings → Domains → develop.orfarchiv.news → Edit → Git Branch: develop`. Check `orfarchiv.news` (and `www`, if used) still point to Production.
    **Expected:** both domains listed as Valid Configuration.
 
@@ -74,20 +75,20 @@ Changing the Vercel project's Git connection and archiving repos are dashboard a
    If anything was merged into the old `orfarchiv-ui` repo during the freeze, port it with `docs/plans/0006-pnpm-monorepo/scripts/port-branch.sh ui <BRANCH>` and merge it into `develop`.
 
 9. **Archive the old repos**
-   For each of `orfarchiv-db`, `orfarchiv-scraper`, `orfarchiv-shared`, `orfarchiv-ui`:
+   For each of `orfarchiv-db`, `orfarchiv-relay`, `orfarchiv-scraper`, `orfarchiv-shared`, `orfarchiv-ui`:
    1. Edit `README.md` in the GitHub UI and put at the top: `> **Moved** to [Robin-w151/orfarchiv](https://github.com/Robin-w151/orfarchiv/tree/develop/<pkg>). This repository is archived.` Commit directly to the default branch.
    2. `Settings → General → Danger Zone → Archive this repository`.
    Then remove `orfarchiv-ui` from the Vercel GitHub App's repository access.
-   **Expected:** four archived repos with the banner.
+   **Expected:** five archived repos with the banner.
 
 #### Verify
 
 ```sh
 gh api repos/Robin-w151/orfarchiv/deployments --jq '.[0:3][] | .environment + " " + .ref'
-for r in db scraper shared ui; do gh api repos/Robin-w151/orfarchiv-$r --jq '.name + " archived=" + (.archived|tostring)'; done
+for r in db relay scraper shared ui; do gh api repos/Robin-w151/orfarchiv-$r --jq '.name + " archived=" + (.archived|tostring)'; done
 curl -s https://orfarchiv.news >/dev/null && echo prod-ok
 ```
-**Expected:** recent `Production`/`Preview` deployments on `orfarchiv`; four `archived=true`; `prod-ok`.
+**Expected:** recent `Production`/`Preview` deployments on `orfarchiv`; five `archived=true`; `prod-ok`.
 
 #### Rollback
 
@@ -104,6 +105,7 @@ curl -s https://orfarchiv.news >/dev/null && echo prod-ok
 - **`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` or a wrong pnpm version in the build log** → step 2 missing, or `packageManager` isn't set in the root `package.json`.
 - **`Cannot find module '@orfarchiv/shared/…'`** → step 3 "Include files outside the Root Directory" is off.
 - **Every commit is "Ignored"** → the dashboard still has the old Ignored Build Step override (step 3), or the shallow clone is missing `HEAD^1` and the script doesn't treat that as "build" (bug for story 08).
+- **`sync.spec.ts` fails on previews, the relay answers 403** → the preview's hostname doesn't match `RELAY_ALLOWED_ORIGINS` on the VPS. Compare the two and fix the variable in the VPS compose file.
 - **`test.yaml` doesn't run on previews** → Vercel's GitHub deployments only arrive once step 4 is done; check `Settings → Git → Deployment Status Events` isn't disabled.
 
 ## Acceptance criteria
@@ -111,7 +113,7 @@ curl -s https://orfarchiv.news >/dev/null && echo prod-ok
 - [ ] Given a PR touching `ui/`, then Vercel deploys a preview from the monorepo and `test.yaml` passes against it.
 - [ ] Given a push to `develop` touching `ui/` or `shared/`, then develop.orfarchiv.news is updated. Given one touching only other packages, then Vercel skips the build.
 - [ ] Given a ui release merged to `main`, then production is deployed with the new version.
-- [ ] Given the four old repos, then they are archived with a "Moved" note, and Vercel no longer has access to `orfarchiv-ui`.
+- [ ] Given the five old repos, then they are archived with a "Moved" note, and Vercel no longer has access to `orfarchiv-ui`.
 
 ## Technical notes
 
