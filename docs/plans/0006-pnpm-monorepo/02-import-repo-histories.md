@@ -1,6 +1,6 @@
 # 02: Import repo histories
 
-**Epic:** [0006 pnpm monorepo and self-hosted UI](README.md)
+**Epic:** [0006 pnpm monorepo](README.md)
 **Owner:** Claude
 **Status:** Todo
 **Depends on:** 01
@@ -25,7 +25,7 @@ Write and run a repeatable import script that produces a branch `chore/monorepo`
 
 Also write `port-branch.sh <pkg|root> <branch>`, which rewrites one branch of an old repo with the same filter-repo arguments and fetches it into the monorepo as `<branch>`. filter-repo is deterministic, so the rewritten commits of `main` get the same hashes as in the import. The ported branch therefore shares a merge base with `develop`. For a branch that exists in several repos (`feat/bookmark-device-sync` in ui, shared and root), the script merges the parts into one monorepo branch.
 
-Tags are **not** pushed in this story. Story 12 pushes them together with the merge.
+Tags are **not** pushed in this story. Story 09 pushes them together with the merge.
 
 ## Acceptance criteria
 
@@ -39,10 +39,10 @@ Tags are **not** pushed in this story. Story 12 pushes them together with the me
 
 ## Technical notes
 
-- Scripts: `docs/plans/0006-pnpm-monorepo-vps-hosting/scripts/import-history.sh` and `scripts/port-branch.sh` (same place as earlier epics keep their scripts). Bash, `set -euo pipefail`, scratch dir via `mktemp -d`.
+- Scripts: `docs/plans/0006-pnpm-monorepo/scripts/import-history.sh` and `scripts/port-branch.sh` (same place as earlier epics keep their scripts). Bash, `set -euo pipefail`, scratch dir via `mktemp -d`.
 - Prerequisite: `git-filter-repo` (`pip install git-filter-repo` or `apt-get install git-filter-repo`). The script checks for it and its version.
 - Tag rename syntax: `--tag-rename 'v:<pkg>@'` replaces the prefix `v`, so `v1.9.0` becomes `<pkg>@1.9.0` and `v5.0.0-next.23` becomes `ui@5.0.0-next.23`. First check that every source tag starts with `v` (`git tag | grep -v '^v'` is empty). Tags that don't would keep their old name and could collide.
-- Merge commits must stay merge commits. Note in the script header that the PR in story 12 must be merged with "Create a merge commit", never squash or rebase.
+- Merge commits must stay merge commits. Note in the script header that the PR in story 09 must be merged with "Create a merge commit", never squash or rebase.
 - Root `CLAUDE.md` mentions submodules; that is updated in story 04, not here.
 - Paths stay as they are: `db/`, `scraper/`, `shared/`, `ui/`.
 
@@ -54,4 +54,4 @@ Tags are **not** pushed in this story. Story 12 pushes them together with the me
 ## Out of scope
 
 - Making the code build (story 03).
-- Pushing tags or branches to GitHub (story 12).
+- Pushing tags or branches to GitHub (story 09).

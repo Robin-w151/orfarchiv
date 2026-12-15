@@ -1,24 +1,24 @@
-# 12: Land the monorepo on GitHub
+# 09: Land the monorepo on GitHub
 
-**Epic:** [0006 pnpm monorepo and self-hosted UI](README.md)
+**Epic:** [0006 pnpm monorepo](README.md)
 **Owner:** Human
 **Status:** Todo
-**Depends on:** 10
-**Size:** L — repo settings, a release token, package permissions, a history-preserving merge, branch setup and archiving four repos; several steps are hard to undo
+**Depends on:** 07, 08
+**Size:** M — repo settings, a release token, package permissions, a history-preserving merge and branch setup; the merge and tag push are hard to undo
 
 ## User story
 
-As the maintainer, I want the monorepo branch merged into `Robin-w151/orfarchiv` with working CI, releases and images, and the old repos archived, so that all work happens in one place from now on.
+As the maintainer, I want the monorepo branch merged into `Robin-w151/orfarchiv` with working CI, releases and images, so that all work can move to one place (Vercel and archiving follow in story 10).
 
 ## Description
 
-Repo settings, secrets, ghcr package permissions and archiving can only be done by the owner. The merge must keep the imported history and the tags. Deploys stay off (`DEPLOY_ENABLED` unset) until story 13.
+Repo settings, secrets and ghcr package permissions can only be done by the owner. The merge must keep the imported history and the tags. Vercel keeps deploying from the old `orfarchiv-ui` repo until story 10.
 
 ### Runbook
 
 #### Prerequisites
 
-- [ ] Stories 02–10 done on branch `chore/monorepo`, PR open against `main`, all CI checks green.
+- [ ] Stories 02–08 done on branch `chore/monorepo`, PR open against `main`, all CI checks green.
 - [ ] Admin on `Robin-w151/orfarchiv` and the four old repos. `gh` logged in.
 - [ ] The local clone where story 02 created the prefixed tags (or rerun `import-history.sh`, which recreates them deterministically).
 
@@ -29,7 +29,7 @@ Repo settings, secrets, ghcr package permissions and archiving can only be done 
    gh pr diff <PR> --name-only | cut -d/ -f1 | sort | uniq -c
    gh pr checks <PR>
    ```
-   Skim the root files (`package.json`, `pnpm-workspace.yaml`, `.github/`, `deploy/`) and `ui/src/hooks.server.ts`. The detailed review is story 15.
+   Skim the root files (`package.json`, `pnpm-workspace.yaml`, `.github/`, `.changeset/`) and `ui/vercel.json`. The detailed review is story 11.
    **Expected:** checks green, no unexpected top-level folders.
 
 2. **Create the changesets token**
@@ -42,9 +42,9 @@ Repo settings, secrets, ghcr package permissions and archiving can only be done 
    **Expected:** the secret is listed. The old `SSH_SIGNING_KEY*`/`GIT_NAME`/`GIT_EMAIL` secrets are **not** needed (changesets commits through the GitHub API, which makes verified commits).
 
 3. **Give the repo access to the existing ghcr packages**
-   For `orfarchiv-db` and `orfarchiv-scraper` (and `orfarchiv-ui` if it already exists): `https://github.com/users/Robin-w151/packages/container/<package>/settings` → `Manage Actions access → Add Repository → orfarchiv → Role: Admin` (Admin also allows story 10's version cleanup).
+   For `orfarchiv-db` and `orfarchiv-scraper`: `https://github.com/users/Robin-w151/packages/container/<package>/settings` → `Manage Actions access → Add Repository → orfarchiv → Role: Write`.
    Docs: https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility
-   **Expected:** `orfarchiv` listed with role Admin on each package.
+   **Expected:** `orfarchiv` listed with role Write on both packages.
 
 4. **Enable Pages for Storybook**
    `orfarchiv → Settings → Pages → Build and deployment → Source: GitHub Actions`.
@@ -74,51 +74,34 @@ Repo settings, secrets, ghcr package permissions and archiving can only be done 
    `Settings → Rules → Rulesets → New branch ruleset`, name `protect`, target `main` and `develop`: Require a pull request; Require status checks → `ci-ok`; Block force pushes. No bypass is needed: versions are bumped through the Version Packages PR, and releases on `main` only push tags. Don't add tag rulesets for `*@*`, because the workflow creates those tags.
    **Expected:** a test push to `develop` without a PR is rejected.
 
-9. **Publish the first ui image**
-   ```sh
-   gh workflow run images.yaml -R Robin-w151/orfarchiv -f package=ui -f tag=ui@5.0.0
-   gh run watch -R Robin-w151/orfarchiv
-   ```
-   - Use the latest ui tag on `main` if it isn't `ui@5.0.0` (`git tag -l 'ui@*' --sort=-v:refname | grep -v next | head -1`).
-   **Expected:** `ghcr.io/robin-w151/orfarchiv-ui:5.0.0` exists (`Packages` in the repo sidebar). If the package is new, set it to public or keep it private and plan `docker login` in story 13. Then repeat step 3 for `orfarchiv-ui`.
-
-10. **Check a real release round**
+9. **Check a real release round**
     Merge a small real change with a changeset into `develop`, e.g. a scraper fix from the backlog with `pnpm changeset` → `scraper: patch`, or the Dependabot PR with a patch changeset added.
-    **Expected:** a "chore: version packages" PR against `develop` appears with a verified commit and a running `ci-ok`. Merge it, then merge `develop` → `main`. The release workflow creates the tag `scraper@<next>` and a GitHub release, and pushes the image `orfarchiv-scraper:<next>`. `develop.yaml` builds `ui:develop-<sha>` if ui changed. Deploy jobs are **skipped** because `DEPLOY_ENABLED` isn't set yet.
+    **Expected:** a "chore: version packages" PR against `develop` appears with a verified commit and a running `ci-ok`. Merge it, then merge `develop` → `main`. The release workflow creates the tag `scraper@<next>` and a GitHub release, and pushes the image `orfarchiv-scraper:<next>`.
 
-11. **Port in-flight branches**
+10. **Port in-flight branches**
     For each branch from story 01's list:
     ```sh
-    docs/plans/0006-pnpm-monorepo-vps-hosting/scripts/port-branch.sh <REPO> <BRANCH>
+    docs/plans/0006-pnpm-monorepo/scripts/port-branch.sh <REPO> <BRANCH>
     git push origin <BRANCH>
     ```
     **Expected:** the branch is on GitHub and `git merge-base origin/develop <BRANCH>` is a commit from the imported history.
-
-12. **Archive the old repos**
-    For each of `orfarchiv-db`, `orfarchiv-scraper`, `orfarchiv-shared`, `orfarchiv-ui`:
-    1. Edit `README.md` in the GitHub UI and put at the top: `> **Moved** to [Robin-w151/orfarchiv](https://github.com/Robin-w151/orfarchiv/tree/develop/<pkg>). This repository is archived.` Commit directly to the default branch.
-    2. `Settings → General → Danger Zone → Archive this repository`.
-    **Expected:** the repos are read-only with the banner. Note: Vercel keeps serving the last production deployment of `orfarchiv-ui`. New Vercel deployments are no longer possible, so do story 13 and 14 soon.
 
 #### Verify
 
 ```sh
 gh api repos/Robin-w151/orfarchiv --jq .default_branch            # develop
 git ls-remote https://github.com/Robin-w151/orfarchiv.git | grep -c 'refs/tags/ui@'
-for r in db scraper shared ui; do gh api repos/Robin-w151/orfarchiv-$r --jq '.name + " archived=" + (.archived|tostring)'; done
-docker manifest inspect ghcr.io/robin-w151/orfarchiv-ui:5.0.0 >/dev/null && echo ui-image-ok
+docker manifest inspect ghcr.io/robin-w151/orfarchiv-scraper:latest >/dev/null && echo scraper-image-ok
 ```
-**Expected:** `develop`, a tag count > 400, four `archived=true`, `ui-image-ok`.
+**Expected:** `develop`, a tag count > 400, `scraper-image-ok`.
 
 #### Rollback
 
 - Before step 6: delete the pushed tags (`git push origin --delete <tag>` in a loop), and nothing else changed.
-- After step 6: revert the merge on `main` (`git revert -m 1 <merge-sha>`) and restore `.gitmodules` from the parent. The old repos still work until they are archived.
-- Archiving (step 12): `Settings → Unarchive this repository` is possible at any time.
+- After step 6: revert the merge on `main` (`git revert -m 1 <merge-sha>`) and restore `.gitmodules` from the parent. The old repos and Vercel still work, because nothing was archived or reconnected yet.
 
 #### Hand back to Claude
 
-- The ui image tag published in step 9, and whether the `orfarchiv-ui` package is public or private.
 - The expiry date of `CHANGESETS_TOKEN` (for the epic notes).
 - Any failed workflow run URLs.
 
@@ -133,15 +116,13 @@ docker manifest inspect ghcr.io/robin-w151/orfarchiv-ui:5.0.0 >/dev/null && echo
 
 - [ ] Given `Robin-w151/orfarchiv`, then `develop` is the default branch, `main` and `develop` are protected by `ci-ok`, and the full imported history and the prefixed tags are on GitHub.
 - [ ] Given a change with a changeset for one package, promoted via the Version Packages PR and `develop` → `main`, then that package (and only it) is tagged, released and its image pushed.
-- [ ] Given ghcr, then `orfarchiv-ui:<current version>` exists and is pullable.
-- [ ] Given the four old repos, then they are archived with a "Moved" note.
 - [ ] Given the in-flight branches, then they exist in the monorepo with shared history.
 
 ## Technical notes
 
-- Repo files involved: `.github/workflows/{ci,release,images,develop,deploy,preview,storybook}.yaml`, `.github/dependabot.yml`.
+- Repo files involved: `.github/workflows/{ci,release,images,storybook,test}.yaml`, `.changeset/config.json`, `.github/dependabot.yml`.
 - The root repo had no tags before (`git tag` was empty), so the prefixed tags can't collide.
 
 ## Out of scope
 
-- Anything on the VPS (story 13). DNS (stories 11, 14).
+- Connecting Vercel to the monorepo and archiving the old repos (story 10).

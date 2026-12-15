@@ -1,6 +1,6 @@
 # 04: Root dev tooling
 
-**Epic:** [0006 pnpm monorepo and self-hosted UI](README.md)
+**Epic:** [0006 pnpm monorepo](README.md)
 **Owner:** Claude
 **Status:** Todo
 **Depends on:** 03
@@ -21,7 +21,7 @@ As a developer, I want one set of git hooks, commit rules and editor/devcontaine
 - **Devcontainer.** In `.devcontainer/Dockerfile`, install pnpm with corepack or `npm i -g pnpm@<pinned>`. Run safe-chain setup for pnpm if supported (story 03). Keep the husky init script (fnm). Delete `install-deps.sh`, and if wanted add `postCreateCommand: pnpm install` to `devcontainer.json`. Remove `NODE_OPTIONS=--experimental-require-module` from `docker-compose.yml`.
 - **VS Code.** `.vscode/launch.json`: `runtimeExecutable` `pnpm`, `runtimeArgs` `["--filter", "ui", "run", "<script>"]`, `cwd` root. Drop `runtimeVersion` 24.15.0 if it's outdated, and drop `NODE_OPTIONS`. `.vscode/settings.json`: `eslint.packageManager` → `pnpm`, remove `git.detectSubmodules`, add `eslint.workingDirectories: [{ "mode": "auto" }]`. Delete `ui/.vscode/` if it only duplicates these.
 - **`.gitignore`** at the root: add `node_modules/`, and keep each package's own `.gitignore`.
-- **Root `README.md`:** replace the submodule notes with "Development: `pnpm install`, `pnpm dev`, …" and keep the component list. Change `ui/README.md` prerequisites (`git clone --recursive`, npm) to pnpm. The Vercel badges are dealt with in story 08.
+- **Root `README.md`:** replace the submodule notes with "Development: `pnpm install`, `pnpm dev`, …" and keep the component list. Change `ui/README.md` prerequisites (`git clone --recursive`, npm) to pnpm. In `ui/README.md`, point the Tests badge to the root repo's `test.yaml` (story 06) and the Storybook link to the new Pages URL. The Vercel deployment badge stays.
 - **`.claude/CLAUDE.md`:** replace the submodule branch rule with "This is a pnpm monorepo (`db`, `scraper`, `shared`, `ui`); create branches in the root repo." Change "Prefer the scripts provided by `package.json`" to mention `pnpm --filter <pkg> <script>`.
 
 ## Acceptance criteria

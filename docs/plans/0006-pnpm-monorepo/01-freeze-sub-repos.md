@@ -1,6 +1,6 @@
 # 01: Freeze the sub-repos
 
-**Epic:** [0006 pnpm monorepo and self-hosted UI](README.md)
+**Epic:** [0006 pnpm monorepo](README.md)
 **Owner:** Human
 **Status:** Todo
 **Depends on:** –
@@ -12,7 +12,7 @@ As the maintainer, I want the four sub-repos in a known, quiet state, so that th
 
 ## Description
 
-Merging open PRs, releasing ui v5 to production and declaring a freeze are decisions and GitHub actions only the maintainer can take. After this story, every sub-repo's `main` is final until it is archived in story 12.
+Merging open PRs, releasing ui v5 to production and declaring a freeze are decisions and GitHub actions only the maintainer can take. After this story, every sub-repo's `main` is final until it is archived in story 10.
 
 ### Runbook
 
@@ -57,7 +57,7 @@ Merging open PRs, releasing ui v5 to production and declaring a freeze are decis
    **Expected:** `git submodule status` shows each submodule on its repo's latest `main`.
 
 6. **Start the freeze**
-   From now on, don't merge anything into the four old repos. The "moved" notes in their READMEs come with the archive in story 12.
+   From now on, don't merge anything into the four old repos. The "moved" notes in their READMEs come with the archive in story 10.
 
 #### Verify
 
@@ -89,8 +89,8 @@ Nothing to roll back except the ui release. If v5 misbehaves in production, reve
 
 ## Technical notes
 
-- Freeze period: from this story until story 12 archives the repos. Keep it short, because Vercel production can only be hotfixed through the old ui repo during that time.
+- Freeze period: from this story until story 10 connects Vercel to the monorepo and archives the repos. Keep it short. Until then, production hotfixes still go through the old `orfarchiv-ui` repo (Vercel still deploys from it), and they must be ported with `port-branch.sh` afterwards.
 
 ## Out of scope
 
-- Moving the feature branches (story 02 provides the script, story 12 runs it).
+- Moving the feature branches (story 02 provides the script, story 09 runs it).

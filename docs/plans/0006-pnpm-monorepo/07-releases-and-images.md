@@ -1,6 +1,6 @@
 # 07: Per-package releases with changesets
 
-**Epic:** [0006 pnpm monorepo and self-hosted UI](README.md)
+**Epic:** [0006 pnpm monorepo](README.md)
 **Owner:** Claude
 **Status:** Todo
 **Depends on:** 05, 06
@@ -12,7 +12,7 @@ As the maintainer, I want each package versioned on purpose with changesets, rel
 
 ## Description
 
-**Release flow** (replaces semantic-release, and drops ui's `next` prereleases — develop is deployed as `develop-<sha>` images by story 09 instead):
+**Release flow** (replaces semantic-release, and drops ui's `next` prereleases. `develop.orfarchiv.news` is deployed by Vercel on every develop push that touches ui, see story 08):
 
 1. A PR into `develop` that should ship something adds a changeset (`pnpm changeset`): the affected packages, the bump type, and a one-line summary. Pure `chore`/`ci`/`docs`/`test` PRs don't need one.
 2. On every push to `develop`, `changesets/action` opens or updates a **"Version Packages" PR against `develop`**. It runs `changeset version`, which bumps `<pkg>/package.json`, writes `<pkg>/CHANGELOG.md` and deletes the consumed changeset files.
@@ -45,12 +45,11 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
 **Workflow `.github/workflows/release.yaml`**
 
 - `on: push` to `develop` and `main`. `concurrency: release-${{ github.ref }}`.
-- Job `version` (develop only): `changesets/action` with `version: pnpm version-packages`, `title: "chore: version packages"`, `commit: "chore: version packages"`, `commitMode: github-api` (verified commits without the SSH signing key), `GITHUB_TOKEN: ${{ secrets.CHANGESETS_TOKEN }}`. A PR opened with the default `GITHUB_TOKEN` wouldn't trigger `ci.yaml`, so the required `ci-ok` check would never run. `CHANGESETS_TOKEN` is a fine-grained PAT or GitHub App token with contents + pull-requests write (story 12).
+- Job `version` (develop only): `changesets/action` with `version: pnpm version-packages`, `title: "chore: version packages"`, `commit: "chore: version packages"`, `commitMode: github-api` (verified commits without the SSH signing key), `GITHUB_TOKEN: ${{ secrets.CHANGESETS_TOKEN }}`. A PR opened with the default `GITHUB_TOKEN` wouldn't trigger `ci.yaml`, so the required `ci-ok` check would never run. `CHANGESETS_TOKEN` is a fine-grained PAT or GitHub App token with contents + pull-requests write (story 09).
 - Job `publish` (main only): `changesets/action` with `publish: pnpm release` and `createGithubReleases: true`. It outputs `published` and `publishedPackages` (JSON `[{ name, version }]`).
-- **Job `image`** (main only, matrix over `publishedPackages` filtered to `db`, `scraper`, `ui`): check out the tag `<pkg>@<version>`, then buildx multi-arch (`linux/amd64,linux/arm64`) with the story 05 Dockerfile and context `.`, and push `ghcr.io/robin-w151/orfarchiv-<pkg>:<version>` and `:latest`. Build args: `VERSION`, `APP_COMMIT_HASH` (short SHA of the tag), and `PUBLIC_APP_MODE=prod` for ui. `permissions: packages: write`, GHA cache.
-- Outputs `ui_published`/`ui_version` are exposed so story 09 can chain the production deploy.
+- **Job `image`** (main only, matrix over `publishedPackages` filtered to `db` and `scraper`; ui is deployed by Vercel and gets no image, as today): check out the tag `<pkg>@<version>`, then buildx multi-arch (`linux/amd64,linux/arm64`) with the story 05 Dockerfile and context `.`, and push `ghcr.io/robin-w151/orfarchiv-<pkg>:<version>` and `:latest`. Build args: `VERSION`, `APP_COMMIT_HASH` (short SHA of the tag). `permissions: packages: write`, GHA cache.
 
-**Workflow `.github/workflows/images.yaml`**: `workflow_dispatch` with inputs `package` and `tag` (e.g. `ui@5.0.0`). It (re)builds and pushes the image for an existing tag. It's needed once in story 12 for `ui:5.0.0`, since ui images were never built in CI before.
+**Workflow `.github/workflows/images.yaml`**: `workflow_dispatch` with inputs `package` (`db`/`scraper`) and `tag` (e.g. `db@1.9.0`). It (re)builds and pushes the image for an existing tag, e.g. after a base-image security fix.
 
 **Dependabot.** Its monthly group PR has no changeset. When merging it, add one patch changeset for the packages whose dependencies changed (or ask Claude to). Automating this is out of scope.
 
@@ -62,7 +61,7 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
 - [ ] Given a changeset bumping only `@orfarchiv/shared`, then the Version Packages PR also bumps db, scraper and ui by patch (or the fallback rule is documented and checked).
 - [ ] Given the Version Packages PR merged and `develop` merged to `main`, then tags `db@1.9.1` (and `@orfarchiv/shared@<v>` if bumped) exist, a GitHub release "db@1.9.1" with the changelog entry exists, and `ghcr.io/robin-w151/orfarchiv-db:1.9.1` plus `:latest` are pushed for amd64 and arm64. Packages without version changes get no tag and no image.
 - [ ] Given a push to `main` with no new versions, then `publish` does nothing and no image job runs.
-- [ ] Given `images.yaml` dispatched with `package=ui`, `tag=ui@5.0.0`, then `ghcr.io/robin-w151/orfarchiv-ui:5.0.0` is pushed.
+- [ ] Given `images.yaml` dispatched with `package=db`, `tag=db@1.9.0`, then `ghcr.io/robin-w151/orfarchiv-db:1.9.0` is rebuilt and pushed (without moving `latest` if a newer version exists).
 - [ ] Given Einstellungen → Info in a production ui build, then the version links to the `ui@<version>` GitHub release.
 - [ ] `git grep -n semantic-release -- ':!**/CHANGELOG.md' ':!docs/'` returns nothing.
 
@@ -71,7 +70,7 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
 - Old tags were imported as `ui@5.0.0`, `db@1.9.0`, … (story 02), so the history and new releases use one tag format. changesets reads versions from `package.json`, not from tags, so existing tags can't confuse it. They only stop `changeset publish` from re-tagging the current versions.
 - Check that `changeset publish` tags private packages and prints `New tag:` lines (the action builds `publishedPackages` from them). If it doesn't, use a small `release` script: `changeset tag && git push --follow-tags`, and compute `publishedPackages` from the new tags.
 - `changeset version` doesn't change pnpm's lockfile for workspace versions in most cases, but run `pnpm install --lockfile-only` anyway so `--frozen-lockfile` stays green.
-- The image job must not run for `@orfarchiv/shared`.
+- The image job must not run for `@orfarchiv/shared` or `ui`. A ui release on `main` is deployed by Vercel's production build of the same commit (story 08).
 
 ## Testing
 
@@ -80,4 +79,4 @@ No back-merge from `main` to `develop` is needed, because versions are bumped on
 
 ## Out of scope
 
-- Deploying the released images (story 09). Automatic changesets for Dependabot PRs.
+- Deploying db/scraper images (still done by hand in the VPS compose file). Vercel build rules (story 08). Automatic changesets for Dependabot PRs.

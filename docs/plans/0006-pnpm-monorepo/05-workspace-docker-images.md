@@ -1,6 +1,6 @@
 # 05: Docker images from the workspace
 
-**Epic:** [0006 pnpm monorepo and self-hosted UI](README.md)
+**Epic:** [0006 pnpm monorepo](README.md)
 **Owner:** Claude
 **Status:** Todo
 **Depends on:** 03
@@ -8,7 +8,7 @@
 
 ## User story
 
-As the maintainer, I want the db, scraper and ui images built from the monorepo with small runtime layers, so that CI (story 07) and the VPS (story 09) can use them with the same image names as today.
+As the maintainer, I want the db, scraper and ui images built from the monorepo with small runtime layers, so that CI (story 07) can publish db and scraper with the same image names as today, and the ui image stays a working adapter-node fallback next to Vercel.
 
 ## Description
 
@@ -44,7 +44,7 @@ Per package:
 - **ui:** output of adapter-node (`ui/build/`) + `entrypoint.sh`, `EXPOSE 8080`, `ENV PORT=8080 NODE_ENV=production`, `USER node`. Build args (become env during build only):
   - `PUBLIC_APP_MODE` (default `prod`). develop/preview images pass `dev`.
   - `APP_COMMIT_HASH` (set by CI to the short SHA). `ui/vite.config.ts` `getCommitHash()` uses `process.env.APP_COMMIT_HASH` first and falls back to `git rev-parse`, because `.git` isn't in the build context.
-  - Keep `USE_ADAPTER_NODE=true` until story 08 removes the switch. Keep `PUBLIC_ENABLE_ANALYTICS=false` until story 08 removes the variable.
+  - Keep `USE_ADAPTER_NODE=true` and `PUBLIC_ENABLE_ANALYTICS=false`, as today.
 - Add OCI labels to all three: `org.opencontainers.image.source=https://github.com/Robin-w151/orfarchiv`, `org.opencontainers.image.version` (build arg `VERSION`), `org.opencontainers.image.revision` (build arg).
 
 A **root `.dockerignore`** replaces the per-package ones: `**/node_modules`, `.git`, `**/dist`, `ui/build`, `ui/.svelte-kit`, `ui/storybook-static`, `**/.env.local`, `**/.env*.local`, `docs/`, `.devcontainer/`, `ui/playwright-report`, `ui/test-results`, `ui/.sonda`. Keep the committed `ui/.env` out of the image (it holds dev defaults). Check whether the build needs it: `env.ts` requires `PUBLIC_APP_MODE` at build time, and that comes from the build arg.
@@ -73,4 +73,4 @@ Delete `ui/build-docker.sh`. Add root scripts `docker:build:db|scraper|ui` (`doc
 
 ## Out of scope
 
-- Building/pushing in CI (story 07). VPS compose (story 09).
+- Building/pushing in CI (story 07). Publishing a ui image (ui stays on Vercel).

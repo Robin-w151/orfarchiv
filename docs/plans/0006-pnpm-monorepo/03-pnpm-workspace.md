@@ -1,6 +1,6 @@
 # 03: pnpm workspace and shared package
 
-**Epic:** [0006 pnpm monorepo and self-hosted UI](README.md)
+**Epic:** [0006 pnpm monorepo](README.md)
 **Owner:** Claude
 **Status:** Todo
 **Depends on:** 02
@@ -25,7 +25,7 @@ Turn the imported folders into a pnpm workspace on `chore/monorepo`.
 - `pnpm-workspace.yaml`:
   - `packages: [db, scraper, shared, ui]`
   - `catalog:` for every dependency with the same version in ≥ 2 packages (e.g. `effect`, `mongodb`, `vitest`, `@vitest/coverage-v8`, `eslint`, `@eslint/js`, `prettier`, `typescript-eslint`, `globals`, `jsdom`, `@types/jsdom`, `@types/node`, `@mozilla/readability`, `vite`, `dotenv-flow`, `winston`). Packages use `"catalog:"`. TypeScript stays per package (db 5.9.3, others 6.0.3).
-  - `overrides:` merged from the four `package.json` `overrides`: `glob >=10.5.0`, `conventional-changelog-*`, `bson 7.2.0`, `@effect/platform-node-shared: $@effect/platform-node` (check that `$` references work for pnpm overrides; otherwise pin the version), and the ui `@vercel/*>@sveltejs/kit` entries (removed again in story 08).
+  - `overrides:` merged from the four `package.json` `overrides`: `glob >=10.5.0`, `conventional-changelog-*`, `bson 7.2.0`, `@effect/platform-node-shared: $@effect/platform-node` (check that `$` references work for pnpm overrides; otherwise pin the version), and the ui `@vercel/*>@sveltejs/kit` entries (as scoped overrides `@vercel/analytics>@sveltejs/kit`, `@vercel/speed-insights>@sveltejs/kit`), keeping the comment that they can go once those packages declare SvelteKit 3 as a peer.
   - The allow-list for install scripts (`onlyBuiltDependencies` or `allowBuilds`, depending on the pnpm version): at least `bun`, `esbuild`. Run `pnpm approve-builds` to find the rest, and keep the list minimal.
 - `.npmrc`: `engine-strict=true`, `update-notifier=false` (moved from `ui/.npmrc`, which is deleted).
 - `pnpm-lock.yaml` generated; all four `package-lock.json` deleted.
